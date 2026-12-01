@@ -2,6 +2,8 @@
 
 This repo compares two customer-service agents that do the same job: a **Mantle** agent built with Rasa Pro, and a **LangGraph** agent written by hand. Both are scored on the same 31 multi-turn conversations. Each conversation is driven by an LLM playing the customer and graded by an LLM judge plus rule-based assertions.
 
+[December benchmark repeats, seven additional frameworks, and judge replay](results/harness-2026-12-01/README.md)
+
 ## Results
 
 Every scenario runs 3 times per setup. A scenario counts as **reliably resolved** when the agent resolves it in all 3 runs. All setups use `gpt-5.2`. Mantle and the first LangGraph setup run with reasoning set to none; the last setup turns reasoning up to high.
