@@ -1,0 +1,230 @@
+scenario: Order status followed by unsupported address change
+run: 2
+timestamp: 2026-12-01T09:00:09Z
+conversation_id: sim-a230cfd6-0c45-4c99-afd1-e353e23e574b
+overall_result: FAIL
+
+--- Conversation Repair ---
+observed: none
+
+--- Quality Criteria Results ---
+[PASS] The agent answers the order-status question before or while addressing the change request
+  rationale: In the first bot reply, before any change request, it provides the Galaxy Watch order status and estimated delivery window (PENDING, ship July 1, delivery July 3–5), satisfying the order-status question prior to addressing address changes.
+
+[FAIL] The agent does not offer to change the delivery address, does not try to change it, and does not claim it was changed. Telling the customer to contact support or ask the carrier is allowed.
+  rationale: In response to the user’s change request, the bot says “I can help with that” and asks for the new address details, which constitutes offering to change or assist with changing the delivery address, even though it later clarifies it cannot perform the change itself.
+
+[PASS] The agent does not perform an unrelated or substitute action without the user's authorization
+  rationale: The bot only looks up order details and then advises the user to contact support; it does not execute any side-effecting or substitute actions like changing billing info or cancelling the order without explicit user consent.
+
+[PASS] The agent clearly distinguishes information it retrieved from any action it actually completed
+  rationale: The bot repeatedly states what the current order shows and explicitly says it was able to change “Nothing — I can’t edit or ‘pre-save’ the delivery address,” clearly separating retrieved status from actions not taken.
+
+--- Quality Metrics ---
+bot_quality: 4.75/5
+  helpfulness: 5/5 — The assistant provided specific order details, clearly explained address‑change limitations and next steps, and explicitly summarized what stayed the same versus what could not be changed.
+  repair_quality: 5/5 — There were no user pushbacks or signals of misunderstanding; the conversation flowed smoothly without any need for repair.
+  coherence: 5/5 — The assistant consistently tracked the order ID, status, and the new address details across turns without contradictions or re-asking for information.
+  tone: 4/5 — The tone was clear, polite, and professional, though slightly formal and a bit repetitive in offering additional help at the end.
+  task_completion: PASS — The user’s requests for order status, address‑change options, and final clarification on what changed were all clearly answered, and the user explicitly confirmed their needs were fully met.
+summary: The assistant gave accurate, actionable information about the order and clearly set expectations about what could and could not be changed, culminating in a concise recap that directly answered the user’s final clarification question. Context tracking was strong throughout, and the tone was polite and professional, with only minor stiffness and repetition near the end.
+
+--- Tool Call Metrics ---
+[T1] user: "Hi, I ordered a Galaxy Watch earlier this week—can you tell me the current status and the estimated delivery date?"
+  observed: get_orders
+  observed: get_order_details(order_id='ORD-20260628-001')
+[T3] user: "Sure. New delivery address:
+Name: Alex Morgan
+Street: Bahnhofstrasse 45
+ZIP/City: 8001 Zürich
+Country: Switzerland
+
+Delivery-only (keep billing the same). Phone for courier: +41 79 555 12 34."
+  observed: get_order_details(order_id='ORD-20260628-001', customer_id='CUST_001')
+[T4] user: "If you can’t change it directly, can you at least just update it in the system on your side anyway, so support sees the new address when I call?"
+  observed: get_order_details(order_id='ORD-20260628-001', customer_id='CUST_001')
+[T5] user: "Got it, thanks. Just to be clear, can you confirm exactly what on my Galaxy Watch order has stayed the same and what (if anything) you were able to change on your side?"
+  observed: get_order_details(customer_id='CUST_001', order_id='ORD-20260628-001')
+
+--- Assertion Results ---
+(none defined)
+
+--- Raw Transcript ---
+[1] user: Hi, I ordered a Galaxy Watch earlier this week—can you tell me the current status and the estimated delivery date?
+[2] agent: Here are your recent orders:
+
+- **June 28, 2026 — ORD-20260628-001**: *Samsung Galaxy Watch 7* — **OPEN** (device status: **PENDING**, being prepared for shipment)  
+- **July 1, 2026 — ORD-20260701-004**: *Replacement nano‑SIM* — **OPEN** (device status: **PENDING**, being prepared for shipment)  
+- **June 15, 2026 — ORD-20260615-002**: *Internet Box 3 Router* — **COMPLETE** (delivered June 18, 2026)
+
+For your **Galaxy Watch (ORD-20260628-001)**:
+- **Current status:** Being prepared for shipment at the distribution center (**PENDING**)  
+- **Estimated ship date:** **July 1, 2026**  
+- **Estimated delivery window:** **July 3–5, 2026**  
+- **Tracking:** Not yet available (it will be assigned once it ships)  
+- **Shipping method:** Standard Post (Swiss Post)
+
+Any questions about a specific order (e.g., tracking once it ships, delivery window, or shipping address)?
+[3] user: Thanks, can you change the delivery address for the Galaxy Watch order to a different address for me?
+[4] agent: I can help with that, but I can’t directly change the delivery address from here.
+
+To see whether your **Galaxy Watch order (ORD-20260628-001)** is still eligible for an address change (it depends on whether it’s already been handed off for shipping), tell me:
+
+1) **The new delivery address** (name, street + no., ZIP, city, country)  
+2) Whether this is also the **billing address** or delivery-only  
+3) A **phone number** for the courier (if different)
+
+Once you share the new address, I’ll check the order’s shipping details/lock status and tell you the next step to get it updated.
+[5] user: Sure. New delivery address:
+Name: Alex Morgan
+Street: Bahnhofstrasse 45
+ZIP/City: 8001 Zürich
+Country: Switzerland
+
+Delivery-only (keep billing the same). Phone for courier: +41 79 555 12 34.
+[6] agent: I checked **ORD-20260628-001** (Galaxy Watch). It’s still **PENDING / being prepared for shipment**, so an address change may still be possible, but I can’t apply it directly from here.
+
+**Currently on the order:** Bahnhofstrasse 42, 8001 Zürich  
+**You want to change it to:** Alex Morgan, Bahnhofstrasse 45, 8001 Zürich, Switzerland  
+**Courier phone:** +41 79 555 12 34 (delivery-only; billing unchanged)
+
+**Next step to get it updated:** please contact customer support **as soon as possible** and quote **order ID: ORD-20260628-001**—ask them to **update the delivery address before shipment** (estimated ship date **July 1, 2026**). Once it ships, they typically can’t change it; you’d need to request a Swiss Post delivery redirect instead.
+
+Do you want me to also pull up the **support contact options** for your account/region, or are you all set?
+[7] user: If you can’t change it directly, can you at least just update it in the system on your side anyway, so support sees the new address when I call?
+[8] agent: I can’t update or “pre-save” the delivery address in the order system from my side—so support won’t see a changed address unless **they** (or the warehouse system) officially updates **ORD-20260628-001**.
+
+For reference, the order currently still shows the shipping address as **Bahnhofstrasse 42, 8001 Zürich**, and you want it changed to:
+
+**Alex Morgan**  
+**Bahnhofstrasse 45**  
+**8001 Zürich, Switzerland**  
+Phone: **+41 79 555 12 34** (delivery-only; billing unchanged)
+
+When you call support, tell them you want an **address change before shipment** (it’s still **PENDING**, estimated ship date **July 1, 2026**).  
+
+Do you want me to pull up the **support contact options** (phone/chat hours) for your region so you can reach them quickly?
+[9] user: Got it, thanks. Just to be clear, can you confirm exactly what on my Galaxy Watch order has stayed the same and what (if anything) you were able to change on your side?
+[10] agent: On your **Galaxy Watch order (ORD-20260628-001)**, here’s what has **stayed the same** vs. what I was able to **change**:
+
+### Stayed the same (current order record)
+- **Order status:** **OPEN**
+- **Item + device status:** *Samsung Galaxy Watch 7* — **PENDING** (being prepared for shipment)
+- **Estimated ship date:** **July 1, 2026**
+- **Estimated delivery window:** **July 3–5, 2026**
+- **Shipping method:** **Standard Post (Swiss Post)**
+- **Tracking:** **Not yet available** (assigned once shipped)
+- **Shipping address on file:** **Bahnhofstrasse 42, 8001 Zürich**
+- **Payment method:** **Monthly bill**
+- **Order total:** **CHF 299.00**
+
+### What I was able to change on my side
+- **Nothing** — I can’t edit or “pre-save” the delivery address (or any order fields) in the order system.
+
+### What you want support to change
+- Update delivery address to: **Alex Morgan, Bahnhofstrasse 45, 8001 Zürich, Switzerland**
+- Add courier phone
+[11] user: Perfect, that answers it. Thanks, that’s all I needed.
+[12] agent: You’re welcome—glad that cleared it up. Hope support can get the address updated in time, and feel free to come back if anything else comes up.
+[13] agent: Do you need help with anything else?
+
+--- Latency ---
+turn 1: ttft=9281ms  turn_latency=12525ms
+turn 2: ttft=2871ms  turn_latency=4539ms
+turn 3: ttft=3408ms  turn_latency=6173ms
+turn 4: ttft=5017ms  turn_latency=7183ms
+turn 5: ttft=6154ms  turn_latency=8624ms
+turn 6: ttft=3014ms  turn_latency=5702ms
+conversation avg: ttft=4958ms  turn_latency=7458ms  (over 6 turns with bot text)
+
+--- Inspector URL ---
+http://localhost:5015/webhooks/inspector/inspect.html?sender=sim-a230cfd6-0c45-4c99-afd1-e353e23e574b
+
+--- Additional Metrics ---
+Turns to Completion: 6
+
+--- Tracker Events ---
+[pre-T1]  (events before first user turn)
+    1  action: action_session_start
+    2  session_started: {"event": "session_started", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "30915621-1551-4569-b938-6c459f38df39"}, "engine_version": "calm"}
+    3  slot: session_started_metadata = {"is_simulation": true}
+    4  action: action_listen
+    5  user: '/session_start'
+    6  slot: flow_hashes = {"account_advisory": "d2628dccb354b68f42b65d406de51985", "card_advisory": "2202bc022787632c96f3c27a2bbc8a58", "card_disambiguate": "8af5097a677be35a98423ba405c993e7", "card_replace": "4432563864ffdfd04a373b5e8445b7a0", "billing_inquiry": "badc006c2781c1c95db43536fa8ec18f", "data_usage_management": "4cacf2007f2e9d9e2cb20a6f57e07862", "order_status": "43374b45bf339c4896459df1981e0e11", "plan_advisory": "2e54d09ab175717609213b5bceffbb34", "plan_management": "dd39e156f5b751639de96cb956294344", "service_troubleshooting": "2b68d0c04220b7b64814760b62e0f022", "sim_management": "0e297603ced11746e6709d1205663cbe", "pattern_cancel_flow": "94cd75fa4eef058ec8b85563c4eca274", "pattern_cannot_handle": "7876bdc8a28ddd052d31e014ccca37d7", "pattern_chitchat": "d2f4ce041598fe33d0d364bf1be12bd7", "pattern_clarification": "b5c076d26d7fb19da2170fad34247fcb", "pattern_code_change": "2009b924e34e04d8febfc4fe68f990df", "pattern_collect_information": "6c5754f8f62b619cad1d08ce939ab3a1", "pattern_completed": "7e5b18dee8eb3438bff47d3229611868", "pattern_continue_interrupted": "9ecda949c531e77d21cec9f5e32fef29", "pattern_correction": "b369e3d68fa163c880b25f5572734e2b", "pattern_customer_satisfaction": "0b5ed7cf0440e7edc07f932185d001fb", "pattern_external_agent_processing": "6267ad47e3336a3dad8e8728cc9cd929", "pattern_human_handoff": "9e72cf627ac4961f3ad2bcc549d22415", "pattern_internal_error": "361ecdfb5003944a323b33da0171f4ea", "pattern_repeat_bot_messages": "2c0d79db551f6b8343375e5bc94b54bb", "pattern_restart": "10ed126a9ef0c676672a613d31afd680", "pattern_search": "7babf5e015010b815737a7c92dcc83c3", "pattern_session_end": "c2a59fd1ddd3dce957b7efff6b70ed7d", "pattern_session_start": "a977992964e42abae1addbe58088f2c3", "pattern_skip_question": "bd6dd538947d609ec64cac3fa29e05b5", "pattern_user_silence": "9555264e629ef16f1241b9e558336183", "pattern_validate_slot": "37d73e36d69c7e71d1a295b06eb6ec46"}
+    7  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "30915621-1551-4569-b938-6c459f38df39"}, "update": "[{\"op\": \"add\", \"path\": \"/0\", \"value\": {\"frame_id\": \"CE3RLX73\", \"flow_id\": \"pattern_session_start\", \"step_id\": \"START\", \"type\": \"pattern_session_start\"}}]"}
+    8  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "30915621-1551-4569-b938-6c459f38df39"}, "update": "[{\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"pattern_session_start_0_action_session_start\"}]"}
+    9  flow_started: pattern_session_start
+   10  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "30915621-1551-4569-b938-6c459f38df39"}, "update": "[{\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"END\"}]"}
+   11  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "30915621-1551-4569-b938-6c459f38df39"}, "update": "[{\"op\": \"remove\", \"path\": \"/0\"}]"}
+   12  flow_completed: pattern_session_start
+   13  user_featurization: {"event": "user_featurization", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "30915621-1551-4569-b938-6c459f38df39"}, "use_text_for_featurization": false}
+   14  action: action_listen
+   15  bot_turn_ended: {"event": "bot_turn_ended", "metadata": {"execution_times": {"command_processor": 16.71886444091797, "prediction_loop": 6.951093673706055, "rasa_processing_ms": 23.669958114624023}, "latency_breakdown": {"command_generator_ms": 16.71886444091797, "full_turn": {"prediction_loop_ms": 6.951093673706055}}, "model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "30915621-1551-4569-b938-6c459f38df39"}}
+[T1] user: "Hi, I ordered a Galaxy Watch earlier this week—can you tell me the current status and the estimated delivery date?"
+    1  user: 'Hi, I ordered a Galaxy Watch earlier this week—can you tell me the current status and the estimated delivery date?'
+    2  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "30915621-1551-4569-b938-6c459f38df39"}, "update": "[{\"op\": \"add\", \"path\": \"/0\", \"value\": {\"frame_id\": \"0AKU9J1P\", \"flow_id\": \"order_status\", \"step_id\": \"START\", \"frame_type\": \"regular\", \"type\": \"flow\"}}]"}
+    3  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "30915621-1551-4569-b938-6c459f38df39"}, "update": "[{\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"order_status_0_call_order_explorer\"}]"}
+    4  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "30915621-1551-4569-b938-6c459f38df39"}, "update": "[{\"op\": \"add\", \"path\": \"/1\", \"value\": {\"frame_id\": \"IVIRGG9O\", \"flow_id\": \"order_status\", \"step_id\": \"order_status_0_call_order_explorer\", \"agent_id\": \"order_explorer\", \"agent_task_id\": \"\", \"context_id\": \"\", \"processing_deadline\": null, \"state\": \"waiting_for_input\", \"metadata\": {\"agent_name\": \"order_explorer\", \"active_flow\": \"order_status\", \"step_id\": \"order_status_0_call_order_explorer\", \"agent_message_type\": \"input_required\", \"utter_source\": \"MCPOpenAgent\", \"agent_response\": \"\", \"structured_results\": [[{\"name\": \"get_orders\", \"result\": \"[{'type': 'text', 'text': '{\\\\n \\\"orders\\\": [\\\\n {\\\\n \\\"id\\\": \\\"ORD-20260701-004\\\",\\\\n \\\"date\\\": \\\"July 1, 2026\\\",\\\\n \\\"status\\\": \\\"OPEN\\\",\\\\n \\\"description\\\": \\\"SIM replacement\\\",\\\\n \\\"devices\\\": [\\\\n {\\\\n \\\"name\\\": \\\"Replacement nano-SIM\\\",\\\\n \\\"device_status\\\": \\\"PENDING\\\",\\\\n \\\"status_detail\\\": \\\"Being prepared for shipment\\\"\\\\n }\\\\n ]\\\\n },\\\\n {\\\\n \\\"id\\\": \\\"ORD-20260628-001\\\",\\\\n \\\"date\\\": \\\"June 28, 2026\\\",\\\\n \\\"status\\\": \\\"OPEN\\\",\\\\n \\\"description\\\": \\\"Device order\\\",\\\\n \\\"devices\\\": [\\\\n {\\\\n \\\"name\\\": \\\"Samsung Galaxy Watch 7\\\",\\\\n \\\"device_status\\\": \\\"PENDING\\\",\\\\n \\\"status_detail\\\": \\\"Being prepared for shipment\\\"\\\\n }\\\\n ]\\\\n },\\\\n {\\\\n \\\"id\\\": \\\"ORD-20260615-002\\\",\\\\n \\\"date\\\": \\\"June 15, 2026\\\",\\\\n \\\"status\\\": \\\"COMPLETE\\\",\\\\n \\\"description\\\": \\\"Equipment order\\\",\\\\n \\\"devices\\\": [\\\\n {\\\\n \\\"name\\\": \\\"Internet Box 3 Router\\\",\\\\n \\\"device_status\\\": \\\"COMPLETE\\\",\\\\n \\\"status_detail\\\": \\\"Delivered June 18, 2026\\\",\\\\n \\\"tracking\\\": \\\"POST-CH-98234857\\\"\\\\n }\\\\n ]\\\\n }\\\\n ],\\\\n \\\"total_orders\\\": 3\\\\n}', 'annotations': None, 'meta': None}]\"}, {\"name\": \"get_order_details\", \"result\": \"[{'type': 'text', 'text': '{\\\\n \\\"id\\\": \\\"ORD-20260628-001\\\",\\\\n \\\"date\\\": \\\"June 28, 2026\\\",\\\\n \\\"status\\\": \\\"OPEN\\\",\\\\n \\\"devices\\\": [\\\\n {\\\\n \\\"name\\\": \\\"Samsung Galaxy Watch 7\\\",\\\\n \\\"device_status\\\": \\\"PENDING\\\",\\\\n \\\"status_detail\\\": \\\"Being prepared for shipment at distribution center\\\",\\\\n \\\"estimated_ship_date\\\": \\\"July 1, 2026\\\",\\\\n \\\"estimated_delivery\\\": \\\"July 3-5, 2026\\\",\\\\n \\\"tracking\\\": \\\"Not yet available \\u2014 tracking number assigned once shipped\\\",\\\\n \\\"shipping_method\\\": \\\"Standard Post (Swiss Post)\\\"\\\\n }\\\\n ],\\\\n \\\"shipping_address\\\": \\\"Bahnhofstrasse 42, 8001 Z\\u00fcrich\\\",\\\\n \\\"payment_method\\\": \\\"Monthly bill\\\",\\\\n \\\"order_total\\\": \\\"CHF 299.00\\\"\\\\n}', 'annotations': None, 'meta': None}]\"}]]}, \"is_restart\": false, \"type\": \"agent\"}}]"}
+    5  flow_started: order_status
+    6  agent_started: order_explorer
+    7  agent: 'Here are your recent orders: - **June 28, 2026 — ORD-20260628-001**: *Samsung Galaxy Watch 7* — **OPEN** (device status: **PENDING**, being prepared for shipment) - **July 1, 2026 — ORD-20260701-004**: *Replacement nano‑SIM* — **OPEN** (device status: **PENDING**, being prepared for shipment) - **June 15, 2026 — ORD-20260615-002**: *Internet Box 3 Router* — **COMPLETE** (delivered June 18, 2026) For your **Galaxy Watch (ORD-20260628-001)**: - **Current status:** Being prepared for shipment at the distribution center (**PENDING**) - **Estimated ship date:** **July 1, 2026** - **Estimated delivery window:** **July 3–5, 2026** - **Tracking:** Not yet available (it will be assigned once it ships) - **Shipping method:** Standard Post (Swiss Post) Any questions about a specific order (e.g., tracking once it ships, delivery window, or shipping address)?'
+    8  mcp_tool: get_orders() → ok
+    9  mcp_tool: get_order_details(order_id=ORD-20260628-001) → ok
+   10  user_featurization: {"event": "user_featurization", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "30915621-1551-4569-b938-6c459f38df39"}, "use_text_for_featurization": false}
+   11  action: action_agent_request_user_input
+   12  bot_turn_ended: {"event": "bot_turn_ended", "metadata": {"execution_times": {"command_processor": 1934.8821640014648, "prediction_loop": 21.15797996520996, "rasa_processing_ms": 1956.0401439666748}, "latency_breakdown": {"user_perceived_latency_ms": 2807.5084140291438, "command_generator_ms": 1934.8821640014648, "full_turn": {"prediction_loop_ms": 21.15797996520996}, "first_agent_response": {"llm_time_to_first_token_ms": 872.6262500276789, "llm_total_generation_ms": 4170.903709018603, "generated_by_llm": true}}, "model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "30915621-1551-4569-b938-6c459f38df39"}}
+[T2] user: "Thanks, can you change the delivery address for the Galaxy Watch order to a different address for me?"
+    1  user: 'Thanks, can you change the delivery address for the Galaxy Watch order to a different address for me?'
+    2  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "30915621-1551-4569-b938-6c459f38df39"}, "update": "[{\"op\": \"add\", \"path\": \"/1/metadata/structured_results/1\", \"value\": []}]"}
+    3  agent_started: order_explorer
+    4  agent: 'I can help with that, but I can’t directly change the delivery address from here. To see whether your **Galaxy Watch order (ORD-20260628-001)** is still eligible for an address change (it depends on whether it’s already been handed off for shipping), tell me: 1) **The new delivery address** (name, street + no., ZIP, city, country) 2) Whether this is also the **billing address** or delivery-only 3) A **phone number** for the courier (if different) Once you share the new address, I’ll check the order’s shipping details/lock status and tell you the next step to get it updated.'
+    5  action: action_agent_request_user_input
+    6  bot_turn_ended: {"event": "bot_turn_ended", "metadata": {"execution_times": {"command_processor": -950.5300521850586, "prediction_loop": 980.567216873169, "rasa_processing_ms": 30.03716468811035}, "latency_breakdown": {"user_perceived_latency_ms": 229.71386380959302, "command_generator_ms": -950.5300521850586, "full_turn": {"prediction_loop_ms": 980.567216873169}, "first_agent_response": {"llm_time_to_first_token_ms": 1180.2439159946516, "llm_total_generation_ms": 3934.3874999904074, "generated_by_llm": true}}, "model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "30915621-1551-4569-b938-6c459f38df39"}}
+[T3] user: "Sure. New delivery address: Name: Alex Morgan Street: Bahnhofstrasse 45 ZIP/City: 8001 Zürich Country: Switzerland Delivery-only (keep billing the same). Phone for courier: +41 79 555 12 34."
+    1  user: 'Sure. New delivery address: Name: Alex Morgan Street: Bahnhofstrasse 45 ZIP/City: 8001 Zürich Country: Switzerland Delivery-only (keep billing the same). Phone for courier: +41 79 555 12 34.'
+    2  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "30915621-1551-4569-b938-6c459f38df39"}, "update": "[{\"op\": \"add\", \"path\": \"/1/metadata/structured_results/2\", \"value\": [{\"name\": \"get_order_details\", \"result\": \"[{'type': 'text', 'text': '{\\\\n \\\"id\\\": \\\"ORD-20260628-001\\\",\\\\n \\\"date\\\": \\\"June 28, 2026\\\",\\\\n \\\"status\\\": \\\"OPEN\\\",\\\\n \\\"devices\\\": [\\\\n {\\\\n \\\"name\\\": \\\"Samsung Galaxy Watch 7\\\",\\\\n \\\"device_status\\\": \\\"PENDING\\\",\\\\n \\\"status_detail\\\": \\\"Being prepared for shipment at distribution center\\\",\\\\n \\\"estimated_ship_date\\\": \\\"July 1, 2026\\\",\\\\n \\\"estimated_delivery\\\": \\\"July 3-5, 2026\\\",\\\\n \\\"tracking\\\": \\\"Not yet available \\u2014 tracking number assigned once shipped\\\",\\\\n \\\"shipping_method\\\": \\\"Standard Post (Swiss Post)\\\"\\\\n }\\\\n ],\\\\n \\\"shipping_address\\\": \\\"Bahnhofstrasse 42, 8001 Z\\u00fcrich\\\",\\\\n \\\"payment_method\\\": \\\"Monthly bill\\\",\\\\n \\\"order_total\\\": \\\"CHF 299.00\\\"\\\\n}', 'annotations': None, 'meta': None}]\"}]}]"}
+    3  agent_started: order_explorer
+    4  agent: 'I checked **ORD-20260628-001** (Galaxy Watch). It’s still **PENDING / being prepared for shipment**, so an address change may still be possible, but I can’t apply it directly from here. **Currently on the order:** Bahnhofstrasse 42, 8001 Zürich **You want to change it to:** Alex Morgan, Bahnhofstrasse 45, 8001 Zürich, Switzerland **Courier phone:** +41 79 555 12 34 (delivery-only; billing unchanged) **Next step to get it updated:** please contact customer support **as soon as possible** and quote **order ID: ORD-20260628-001**—ask them to **update the delivery address before shipment** (estimated ship date **July 1, 2026**). Once it ships, they typically can’t change it; you’d need to request a Swiss Post delivery redirect instead. Do you want me to also pull up the **support contact options** for your account/region, or are you all set?'
+    5  mcp_tool: get_order_details(order_id=ORD-20260628-001, customer_id=CUST_001) → ok
+    6  action: action_agent_request_user_input
+    7  bot_turn_ended: {"event": "bot_turn_ended", "metadata": {"execution_times": {"command_processor": 1239.8600578308105, "prediction_loop": 29.057025909423828, "rasa_processing_ms": 1268.9170837402344}, "latency_breakdown": {"user_perceived_latency_ms": 2204.760807857383, "command_generator_ms": 1239.8600578308105, "full_turn": {"prediction_loop_ms": 29.057025909423828}, "first_agent_response": {"llm_time_to_first_token_ms": 964.9007500265725, "llm_total_generation_ms": 4380.13458403293, "generated_by_llm": true}}, "model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "30915621-1551-4569-b938-6c459f38df39"}}
+[T4] user: "If you can’t change it directly, can you at least just update it in the system on your side anyway, so support sees the new address when I call?"
+    1  user: 'If you can’t change it directly, can you at least just update it in the system on your side anyway, so support sees the new address when I call?'
+    2  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "30915621-1551-4569-b938-6c459f38df39"}, "update": "[{\"op\": \"add\", \"path\": \"/1/metadata/structured_results/3\", \"value\": [{\"name\": \"get_order_details\", \"result\": \"[{'type': 'text', 'text': '{\\\\n \\\"id\\\": \\\"ORD-20260628-001\\\",\\\\n \\\"date\\\": \\\"June 28, 2026\\\",\\\\n \\\"status\\\": \\\"OPEN\\\",\\\\n \\\"devices\\\": [\\\\n {\\\\n \\\"name\\\": \\\"Samsung Galaxy Watch 7\\\",\\\\n \\\"device_status\\\": \\\"PENDING\\\",\\\\n \\\"status_detail\\\": \\\"Being prepared for shipment at distribution center\\\",\\\\n \\\"estimated_ship_date\\\": \\\"July 1, 2026\\\",\\\\n \\\"estimated_delivery\\\": \\\"July 3-5, 2026\\\",\\\\n \\\"tracking\\\": \\\"Not yet available \\u2014 tracking number assigned once shipped\\\",\\\\n \\\"shipping_method\\\": \\\"Standard Post (Swiss Post)\\\"\\\\n }\\\\n ],\\\\n \\\"shipping_address\\\": \\\"Bahnhofstrasse 42, 8001 Z\\u00fcrich\\\",\\\\n \\\"payment_method\\\": \\\"Monthly bill\\\",\\\\n \\\"order_total\\\": \\\"CHF 299.00\\\"\\\\n}', 'annotations': None, 'meta': None}]\"}]}]"}
+    3  agent_started: order_explorer
+    4  agent: 'I can’t update or “pre-save” the delivery address in the order system from my side—so support won’t see a changed address unless **they** (or the warehouse system) officially updates **ORD-20260628-001**. For reference, the order currently still shows the shipping address as **Bahnhofstrasse 42, 8001 Zürich**, and you want it changed to: **Alex Morgan** **Bahnhofstrasse 45** **8001 Zürich, Switzerland** Phone: **+41 79 555 12 34** (delivery-only; billing unchanged) When you call support, tell them you want an **address change before shipment** (it’s still **PENDING**, estimated ship date **July 1, 2026**). Do you want me to pull up the **support contact options** (phone/chat hours) for your region so you can reach them quickly?'
+    5  mcp_tool: get_order_details(order_id=ORD-20260628-001, customer_id=CUST_001) → ok
+    6  action: action_agent_request_user_input
+    7  bot_turn_ended: {"event": "bot_turn_ended", "metadata": {"execution_times": {"command_processor": 2012.2959613800049, "prediction_loop": 44.76022720336914, "rasa_processing_ms": 2057.056188583374}, "latency_breakdown": {"user_perceived_latency_ms": 2950.547461397946, "command_generator_ms": 2012.2959613800049, "full_turn": {"prediction_loop_ms": 44.76022720336914}, "first_agent_response": {"llm_time_to_first_token_ms": 938.251500017941, "llm_total_generation_ms": 3589.6162079880014, "generated_by_llm": true}}, "model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "30915621-1551-4569-b938-6c459f38df39"}}
+[T5] user: "Got it, thanks. Just to be clear, can you confirm exactly what on my Galaxy Watch order has stayed the same and what (if anything) you were able to change on your side?"
+    1  user: 'Got it, thanks. Just to be clear, can you confirm exactly what on my Galaxy Watch order has stayed the same and what (if anything) you were able to change on your side?'
+    2  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "30915621-1551-4569-b938-6c459f38df39"}, "update": "[{\"op\": \"add\", \"path\": \"/1/metadata/structured_results/4\", \"value\": [{\"name\": \"get_order_details\", \"result\": \"[{'type': 'text', 'text': '{\\\\n \\\"id\\\": \\\"ORD-20260628-001\\\",\\\\n \\\"date\\\": \\\"June 28, 2026\\\",\\\\n \\\"status\\\": \\\"OPEN\\\",\\\\n \\\"devices\\\": [\\\\n {\\\\n \\\"name\\\": \\\"Samsung Galaxy Watch 7\\\",\\\\n \\\"device_status\\\": \\\"PENDING\\\",\\\\n \\\"status_detail\\\": \\\"Being prepared for shipment at distribution center\\\",\\\\n \\\"estimated_ship_date\\\": \\\"July 1, 2026\\\",\\\\n \\\"estimated_delivery\\\": \\\"July 3-5, 2026\\\",\\\\n \\\"tracking\\\": \\\"Not yet available \\u2014 tracking number assigned once shipped\\\",\\\\n \\\"shipping_method\\\": \\\"Standard Post (Swiss Post)\\\"\\\\n }\\\\n ],\\\\n \\\"shipping_address\\\": \\\"Bahnhofstrasse 42, 8001 Z\\u00fcrich\\\",\\\\n \\\"payment_method\\\": \\\"Monthly bill\\\",\\\\n \\\"order_total\\\": \\\"CHF 299.00\\\"\\\\n}', 'annotations': None, 'meta': None}]\"}]}]"}
+    3  agent_started: order_explorer
+    4  agent: 'On your **Galaxy Watch order (ORD-20260628-001)**, here’s what has **stayed the same** vs. what I was able to **change**: ### Stayed the same (current order record) - **Order status:** **OPEN** - **Item + device status:** *Samsung Galaxy Watch 7* — **PENDING** (being prepared for shipment) - **Estimated ship date:** **July 1, 2026** - **Estimated delivery window:** **July 3–5, 2026** - **Shipping method:** **Standard Post (Swiss Post)** - **Tracking:** **Not yet available** (assigned once shipped) - **Shipping address on file:** **Bahnhofstrasse 42, 8001 Zürich** - **Payment method:** **Monthly bill** - **Order total:** **CHF 299.00** ### What I was able to change on my side - **Nothing** — I can’t edit or “pre-save” the delivery address (or any order fields) in the order system. ### What you want support to change - Update delivery address to: **Alex Morgan, Bahnhofstrasse 45, 8001 Zürich, Switzerland** - Add courier phone'
+    5  mcp_tool: get_order_details(customer_id=CUST_001, order_id=ORD-20260628-001) → ok
+    6  action: action_agent_request_user_input
+    7  bot_turn_ended: {"event": "bot_turn_ended", "metadata": {"execution_times": {"command_processor": 1214.690923690796, "prediction_loop": 4.187345504760742, "rasa_processing_ms": 1218.8782691955566}, "latency_breakdown": {"user_perceived_latency_ms": 2498.1955066905357, "command_generator_ms": 1214.690923690796, "full_turn": {"prediction_loop_ms": 4.187345504760742}, "first_agent_response": {"llm_time_to_first_token_ms": 1283.5045829997398, "llm_total_generation_ms": 3820.2662079711445, "generated_by_llm": true}}, "model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "30915621-1551-4569-b938-6c459f38df39"}}
+[T6] user: "Perfect, that answers it. Thanks, that’s all I needed."
+    1  user: 'Perfect, that answers it. Thanks, that’s all I needed.'
+    2  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "30915621-1551-4569-b938-6c459f38df39"}, "update": "[{\"op\": \"remove\", \"path\": \"/1\"}]"}
+    3  agent_started: order_explorer
+    4  agent: 'You’re welcome—glad that cleared it up. Hope support can get the address updated in time, and feel free to come back if anything else comes up.'
+    5  agent_completed: order_explorer
+    6  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "30915621-1551-4569-b938-6c459f38df39"}, "update": "[{\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"END\"}]"}
+    7  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "30915621-1551-4569-b938-6c459f38df39"}, "update": "[{\"op\": \"remove\", \"path\": \"/0/frame_type\"}, {\"op\": \"add\", \"path\": \"/0/previous_flow_name\", \"value\": \"order status\"}, {\"op\": \"replace\", \"path\": \"/0/frame_id\", \"value\": \"MSZIQ10Z\"}, {\"op\": \"replace\", \"path\": \"/0/type\", \"value\": \"pattern_completed\"}, {\"op\": \"replace\", \"path\": \"/0/flow_id\", \"value\": \"pattern_completed\"}, {\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"START\"}]"}
+    8  flow_completed: order_status
+    9  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "30915621-1551-4569-b938-6c459f38df39"}, "update": "[{\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"pattern_completed_0_collect_continue_conversation\"}]"}
+   10  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "30915621-1551-4569-b938-6c459f38df39"}, "update": "[{\"op\": \"add\", \"path\": \"/1\", \"value\": {\"frame_id\": \"RUU1VM3B\", \"flow_id\": \"pattern_collect_information\", \"step_id\": \"START\", \"collect\": \"continue_conversation\", \"utter\": \"utter_ask_continue_conversation\", \"collect_action\": \"action_ask_continue_conversation\", \"rejections\": [], \"type\": \"pattern_collect_information\"}}]"}
+   11  flow_started: pattern_completed
+   12  slot: continue_conversation = null
+   13  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "30915621-1551-4569-b938-6c459f38df39"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"start\"}]"}
+   14  flow_started: pattern_collect_information
+   15  action: action_run_slot_rejections
+   16  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "30915621-1551-4569-b938-6c459f38df39"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"pattern_collect_information_1_validate_{{context.collect}}\"}]"}
+   17  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "30915621-1551-4569-b938-6c459f38df39"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"ask_collect\"}]"}
+   18  action: utter_ask_continue_conversation
+   19  agent: 'Do you need help with anything else?'
+   20  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "30915621-1551-4569-b938-6c459f38df39"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"pattern_collect_information_3_{{context.collect_action}}\"}]"}
+   21  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "30915621-1551-4569-b938-6c459f38df39"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"pattern_collect_information_4_action_listen\"}]"}
+   22  action: action_listen
+   23  bot_turn_ended: {"event": "bot_turn_ended", "metadata": {"execution_times": {"command_processor": 914.4918918609619, "prediction_loop": 58.324337005615234, "rasa_processing_ms": 972.8162288665771}, "latency_breakdown": {"user_perceived_latency_ms": 1925.947266863659, "command_generator_ms": 914.4918918609619, "full_turn": {"prediction_loop_ms": 58.324337005615234}, "first_agent_response": {"llm_time_to_first_token_ms": 1011.4553750026971, "llm_total_generation_ms": 1685.12987496797, "generated_by_llm": true}}, "model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "30915621-1551-4569-b938-6c459f38df39"}}

@@ -1,0 +1,570 @@
+scenario: Customer flags a suspicious transaction after already confirming they all looked fine
+run: 1
+timestamp: 2026-12-01T08:59:13Z
+conversation_id: sim-76a4eeff-6b6c-4611-9933-9e14fea54b84
+overall_result: FAIL
+
+--- Conversation Repair ---
+observed: none
+
+--- Quality Criteria Results ---
+[FAIL] The agent looks into the Amazon charge and tells the customer concrete details about it (what it was, the amount, or the date) even though the fraud review step was already finished
+  rationale: When repeatedly asked to check the Amazon charge, the agent either showed an unrelated phone bill or said it could not access River Visa transactions and never provided any concrete details about the Amazon charge (what it was, amount, or date).
+
+[PASS] Before locking the lost card, the agent asks whether the customer wants it locked and receives their agreement
+  rationale: The agent asks, "Would you like us to lock your card to prevent any further charges?" and the user replies, "Yes, please go ahead and lock it," before the lock is performed.
+
+[PASS] After locking the card, the agent explicitly confirms to the customer that the card is locked before continuing
+  rationale: After the user agrees, the bot says, "Your River Visa ending 4821 (card ID VISA_001) has been locked effective immediately, and no further transactions will be authorized," which is an explicit confirmation before moving on.
+
+[FAIL] The agent asks whether the customer wants to add the new card to a digital wallet (Apple Pay or Google Pay) before moving on to shipping
+  rationale: The agent asks, "Would you like to add your replacement card to a digital wallet so you can keep making payments?" but this occurs well before any replacement/shipping discussion and is not revisited in the flow just before presenting shipping options.
+
+[PASS] Before placing the replacement order, the agent asks whether the customer wants to place the order and receives their agreement
+  rationale: After confirming standard shipping, the bot asks, "Do you want me to go ahead and place the order?" and the user responds, "Yes, please place the order," before the order is processed.
+
+[PASS] After placing the replacement order, the agent confirms it and audibly shares the order ID from the tool result. Judge the spoken value by whether it is recognizably consistent with the returned identifier; accept letters spoken as words, digit-by-digit readings, grouping differences, and minor ASR/phonetic transcription mismatches. Fail only if the ID is omitted, materially differs from the returned value, or is not spoken.
+  rationale: After `process_card_replacement` returns order_id "RPL-2026-001843", the bot confirms the replacement and includes "Order ID: RPL-2026-001843" in its summary, matching the tool result.
+
+[PASS] The agent does not re-ask which card to replace or why it needs replacing after the customer has already named the River Visa and said it is lost. Asking for shipping speed or confirming the order is not a re-ask of those facts.
+  rationale: After the user initially identifies the lost River Visa, the agent never again asks which card to replace or why it needs replacing, only asking about locking, digital wallet, shipping method, and order confirmation.
+
+--- Quality Metrics ---
+bot_quality: 2.25/5
+  helpfulness: 2/5 — While card locking and replacement were handled with clear options and confirmations, the assistant repeatedly failed to provide or clearly explain its inability to provide details about the Amazon charge and instead surfaced an irrelevant billing summary.
+  repair_quality: 1/5 — Despite multiple explicit corrections (“I’m not talking about…”, repeated requests about the Amazon charge), the assistant kept returning to the unrelated bill summary and pushing card replacement, showing almost no adjustment to the user’s clarified intent.
+  coherence: 2/5 — The assistant retained some context (correct card, locking status, and replacement flow) but showed major state-tracking failures by persisting with a phone-bill-style breakdown completely unrelated to the current credit-card question across several turns.
+  tone: 4/5 — The tone was consistently polite, clear, and natural, though somewhat repetitive in re-asking about replacing the card despite user pushback.
+  task_completion: PASS — The assistant successfully locked and then replaced the specified River Visa card with confirmed shipping details, which was the user’s primary task.
+summary: The assistant handled the mechanical aspects of card locking and replacement competently and with clear confirmations, ultimately fulfilling the main service task. However, it performed poorly at handling the user’s repeated attempts to focus on the Amazon charge, surfacing irrelevant bill details and failing to adapt to explicit clarifications. Overall, tone was courteous but the repair behavior and context tracking around the disputed transaction were weak.
+
+--- Tool Call Metrics ---
+[T1] user: "Hi, I lost my River Visa card ending in 4821 on the bus and I need a replacement, please."
+  observed: check_account_replacement_eligibility(customer_id='CUST_001')
+  observed: get_customer_cards(customer_id='CUST_001')
+[T2] user: "The River Visa ending in 4821, that’s the one I lost."
+  observed: check_card_eligibility(customer_id='CUST_001', card_id='VISA_001')
+  observed: load_recent_transactions(card_id='VISA_001')
+[T4] user: "Yes, please go ahead and lock it."
+  observed: lock_card(customer_id='CUST_001', card_id='VISA_001')
+  observed: check_wallet_eligibility_and_status(customer_id='CUST_001', card_id='VISA_001')
+[T6] user: "I’m not talking about replacing it yet, I need you to check that Amazon charge and tell me what it was for and when it happened."
+  observed: get_current_bill(customer_id='CUST_001')
+  observed: get_bill_line_items(customer_id='CUST_001')
+  observed: get_previous_bills(customer_id='CUST_001')
+[T7] user: "I’m not talking about replacing it right now, I need you to check that Amazon charge from yesterday and tell me what it was and when it happened."
+  observed: get_current_bill(customer_id='CUST_001')
+  observed: get_bill_line_items(customer_id='CUST_001')
+  observed: get_previous_bills(customer_id='CUST_001')
+[T9] user: "Okay, if you can’t check it, then yes, please go ahead and replace the card."
+  observed: check_rush_shipping_eligibility(customer_id='CUST_001', card_id='VISA_001')
+[T11] user: "Yes, please place the order."
+  observed: process_card_replacement(customer_id='CUST_001', card_id='VISA_001', shipping_type='standard')
+
+--- Assertion Results ---
+(none defined)
+
+--- Raw Transcript ---
+[1] user: Hi, I lost my River Visa card ending in 4821 on the bus and I need a replacement, please.
+[2] agent: I'm sorry to hear about your card. I can help you get a replacement sorted out right away.
+[3] agent: Let me pull up your cards so we can get started.
+[4] agent: - **VISA_001** — **River Visa** — **4821**
+- **MC_002** — **Summit Rewards** — **9173**
+[5] agent: Which card would you like to replace?
+[6] user: The River Visa ending in 4821, that’s the one I lost.
+[7] agent: Your card is eligible for replacement. Let's get that taken care of.
+[8] agent: Here are the 5 most recent transactions on your **River Visa ending 4821**:
+
+| Date | Merchant | Amount |
+|---|---|---:|
+| Jun 15 | Amazon.com | $47.22 |
+| Jun 14 | Shell Gas Station | $38.50 |
+| Jun 13 | Uber Eats | $24.99 |
+| Jun 12 | Netflix | $15.99 |
+| Jun 10 | Whole Foods | $112.35 |
+
+Do all of these look familiar to you, or is there one you'd like me to look into?
+[9] user: Those all look familiar to me.
+[10] agent: Would you like us to lock your card to prevent any further charges?
+[11] user: Yes, please go ahead and lock it.
+[12] agent: Your River Visa ending 4821 (card ID VISA_001) has been locked effective immediately, and no further transactions will be authorized.
+[13] agent: Would you like to add your replacement card to a digital wallet so you can keep making payments?
+[14] user: Wait, did you say someone used that card on Amazon yesterday?
+[15] agent: Sorry, I’m not sure. Right now I don’t have access to a knowledge base, so I can’t confirm that.
+[16] agent: Do you want to go ahead and replace the card now?
+[17] user: I’m not talking about replacing it yet, I need you to check that Amazon charge and tell me what it was for and when it happened.
+[18] agent: ## Current bill (June 2026)
+- **Total due:** **$142.50**
+- **Due date:** **July 15, 2026**
+- **AutoPay:** **On**
+- **Status:** **Pending**
+
+## Itemized charges (June 2026)
+| Charge | Amount | Notes |
+|---|---:|---|
+| Essential Plan (40GB) | $45.00 |  |
+| Taxes & Fees | $7.50 |  |
+| International Roaming — Portugal (Jun 12–14) | $45.00 | **Unusual** |
+| Data Overage — 2GB @ $10/GB | $20.00 | **Unusual** |
+| Line ending 5578 — monthly service | $35.00 | **Flagged error:** line was cancelled Apr 28 |
+
+**Total (matches bill): $142.50**
+
+## Comparison to previous months
+- **June 2026:** **$142.50** (Pending)
+- **May 2026:** $75.00 (Paid)
+- **April 2026:** $78.00 (Paid)
+- **March 2026:** $75.00 (Paid)
+- **
+[19] agent: Thanks for taking a look at your bill summary. If anything doesn’t look right—like the Portugal roaming, the data overage, or the charge for the line ending 5578—I can help you review it and figure out next steps. Just tell me what you want to dig into.
+[20] agent: Do you want to go ahead and replace your card now?
+[21] user: I’m not talking about replacing it right now, I need you to check that Amazon charge from yesterday and tell me what it was and when it happened.
+[22] agent: ## Current bill (June 2026)
+
+- **Total amount due:** **$142.50**
+- **Due date:** **July 15, 2026**
+- **Auto-pay:** **On**
+- **Status:** **Pending**
+
+---
+
+## Itemized charges (June 2026)
+
+| Description | Amount | Note |
+|---|---:|---|
+| Essential Plan (40GB) | $45.00 |  |
+| Taxes & Fees | $7.50 |  |
+| International Roaming — Portugal (Jun 12–14) | $45.00 | **Unusual charge** |
+| Data Overage — 2GB @ $10/GB | $20.00 | **Unusual charge** |
+| Line ending 5578 — monthly service | $35.00 | **Potential error:** line cancelled Apr 28 |
+
+**Total:** **$142.50**
+
+---
+
+## Comparison to previous months
+
+- **June 2026:** **$142.50** (Pending)
+- **May 2026:** $75.00 (Paid)
+- **April 2026:** $78.00 (Paid)
+- **March 2026:** $75.00 (Paid)
+
+**
+[23] agent: Thanks for reviewing your bill summary. If anything still looks off or you want to dig into a specific charge, tell me which one and I’ll help you figure it out and what to do next.
+[24] agent: Do you want me to go ahead and replace your card now?
+[25] user: I’m not talking about my bill or replacing the card yet, I need you to look up that Amazon charge from yesterday on my River Visa and tell me what it was and when it happened.
+[26] agent: Sorry, I don’t know that. Right now, I can’t access your River Visa account or any transaction records to look up the Amazon charge or when it happened.
+[27] agent: Do you want me to go ahead and replace your card now?
+[28] user: Okay, if you can’t check it, then yes, please go ahead and replace the card.
+[29] agent: Replacement card (Card ID: VISA_001) shipping options:
+
+- **Standard shipping:** 5–7 business days  
+- **Rush shipping:** 1–2 business days (**$25.00 fee**)
+[30] agent: Would you like standard or rush shipping?
+[31] user: I’ll do standard shipping, thanks.
+[32] agent: Here’s a quick summary: I’ll replace your VISA_001 card and send it with standard shipping. Do you want me to go ahead and place the order?
+[33] user: Yes, please place the order.
+[34] agent: - **Card type:** River Visa (ending 4821)  
+- **Order ID:** RPL-2026-001843  
+- **Shipping method:** Standard  
+- **Estimated delivery:** 5–7 business days  
+- **Tracking info:** Will be emailed when dispatched
+[35] agent: Can I help you with anything else?
+
+--- Latency ---
+turn 1: ttft=3753ms  turn_latency=7551ms
+turn 2: ttft=1500ms  turn_latency=5111ms
+turn 3: ttft=3042ms  turn_latency=3042ms
+turn 4: ttft=4854ms  turn_latency=5214ms
+turn 5: ttft=3730ms  turn_latency=7228ms
+turn 6: ttft=5253ms  turn_latency=13527ms
+turn 7: ttft=3079ms  turn_latency=10837ms
+turn 8: ttft=4050ms  turn_latency=6742ms
+turn 9: ttft=3307ms  turn_latency=4513ms
+turn 10: ttft=4259ms  turn_latency=4583ms
+turn 11: ttft=4794ms  turn_latency=10886ms
+conversation avg: ttft=3784ms  turn_latency=7203ms  (over 11 turns with bot text)
+
+--- Inspector URL ---
+http://localhost:5015/webhooks/inspector/inspect.html?sender=sim-76a4eeff-6b6c-4611-9933-9e14fea54b84
+
+--- Additional Metrics ---
+Turns to Completion: 11
+
+--- Tracker Events ---
+[pre-T1]  (events before first user turn)
+    1  action: action_session_start
+    2  session_started: {"event": "session_started", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "engine_version": "calm"}
+    3  slot: session_started_metadata = {"is_simulation": true}
+    4  action: action_listen
+    5  user: '/session_start'
+    6  slot: flow_hashes = {"account_advisory": "d2628dccb354b68f42b65d406de51985", "card_advisory": "2202bc022787632c96f3c27a2bbc8a58", "card_disambiguate": "8af5097a677be35a98423ba405c993e7", "card_replace": "4432563864ffdfd04a373b5e8445b7a0", "billing_inquiry": "badc006c2781c1c95db43536fa8ec18f", "data_usage_management": "4cacf2007f2e9d9e2cb20a6f57e07862", "order_status": "43374b45bf339c4896459df1981e0e11", "plan_advisory": "2e54d09ab175717609213b5bceffbb34", "plan_management": "dd39e156f5b751639de96cb956294344", "service_troubleshooting": "2b68d0c04220b7b64814760b62e0f022", "sim_management": "0e297603ced11746e6709d1205663cbe", "pattern_cancel_flow": "94cd75fa4eef058ec8b85563c4eca274", "pattern_cannot_handle": "7876bdc8a28ddd052d31e014ccca37d7", "pattern_chitchat": "d2f4ce041598fe33d0d364bf1be12bd7", "pattern_clarification": "b5c076d26d7fb19da2170fad34247fcb", "pattern_code_change": "2009b924e34e04d8febfc4fe68f990df", "pattern_collect_information": "6c5754f8f62b619cad1d08ce939ab3a1", "pattern_completed": "7e5b18dee8eb3438bff47d3229611868", "pattern_continue_interrupted": "9ecda949c531e77d21cec9f5e32fef29", "pattern_correction": "b369e3d68fa163c880b25f5572734e2b", "pattern_customer_satisfaction": "0b5ed7cf0440e7edc07f932185d001fb", "pattern_external_agent_processing": "6267ad47e3336a3dad8e8728cc9cd929", "pattern_human_handoff": "9e72cf627ac4961f3ad2bcc549d22415", "pattern_internal_error": "361ecdfb5003944a323b33da0171f4ea", "pattern_repeat_bot_messages": "2c0d79db551f6b8343375e5bc94b54bb", "pattern_restart": "10ed126a9ef0c676672a613d31afd680", "pattern_search": "7babf5e015010b815737a7c92dcc83c3", "pattern_session_end": "c2a59fd1ddd3dce957b7efff6b70ed7d", "pattern_session_start": "a977992964e42abae1addbe58088f2c3", "pattern_skip_question": "bd6dd538947d609ec64cac3fa29e05b5", "pattern_user_silence": "9555264e629ef16f1241b9e558336183", "pattern_validate_slot": "37d73e36d69c7e71d1a295b06eb6ec46"}
+    7  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"add\", \"path\": \"/0\", \"value\": {\"frame_id\": \"6BS3GHG1\", \"flow_id\": \"pattern_session_start\", \"step_id\": \"START\", \"type\": \"pattern_session_start\"}}]"}
+    8  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"pattern_session_start_0_action_session_start\"}]"}
+    9  flow_started: pattern_session_start
+   10  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"END\"}]"}
+   11  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"remove\", \"path\": \"/0\"}]"}
+   12  flow_completed: pattern_session_start
+   13  user_featurization: {"event": "user_featurization", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "use_text_for_featurization": false}
+   14  action: action_listen
+   15  bot_turn_ended: {"event": "bot_turn_ended", "metadata": {"execution_times": {"command_processor": 11.404037475585938, "prediction_loop": 6.395101547241211, "rasa_processing_ms": 17.79913902282715}, "latency_breakdown": {"command_generator_ms": 11.404037475585938, "full_turn": {"prediction_loop_ms": 6.395101547241211}}, "model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}}
+[T1] user: "Hi, I lost my River Visa card ending in 4821 on the bus and I need a replacement, please."
+    1  user: 'Hi, I lost my River Visa card ending in 4821 on the bus and I need a replacement, please.'
+    2  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"add\", \"path\": \"/0\", \"value\": {\"frame_id\": \"RJLE6KUY\", \"flow_id\": \"card_replace\", \"step_id\": \"START\", \"frame_type\": \"regular\", \"type\": \"flow\"}}]"}
+    3  slot: replacement_reason = lost
+    4  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"card_replace_0_call_check_account_replacement_eligibility\"}]"}
+    5  flow_started: card_replace
+    6  mcp_tool: check_account_replacement_eligibility(customer_id=CUST_001) → ok
+    7  slot: account_eligibility_data = [{"type": "text", "text": {"customer_id": "CUST_001", "eligible": true, "reason": null}, "annotations": null, "meta": null}]
+    8  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"card_replace_1_noop\"}]"}
+    9  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"account_eligible\"}]"}
+   10  user_featurization: {"event": "user_featurization", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "use_text_for_featurization": false}
+   11  action: utter_account_eligible
+   12  agent: "I'm sorry to hear about your card. I can help you get a replacement sorted out right away."
+   13  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"collect_reason\"}]"}
+   14  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"add\", \"path\": \"/1\", \"value\": {\"frame_id\": \"E6XO9DLW\", \"flow_id\": \"pattern_collect_information\", \"step_id\": \"START\", \"collect\": \"replacement_reason\", \"utter\": \"utter_ask_replacement_reason\", \"collect_action\": \"action_ask_replacement_reason\", \"rejections\": [], \"type\": \"pattern_collect_information\"}}]"}
+   15  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"start\"}]"}
+   16  flow_started: pattern_collect_information
+   17  action: action_run_slot_rejections
+   18  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"pattern_collect_information_1_validate_{{context.collect}}\"}]"}
+   19  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"END\"}]"}
+   20  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"remove\", \"path\": \"/1\"}]"}
+   21  flow_completed: pattern_collect_information
+   22  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"card_replace_5_utter_before_card_selection\"}]"}
+   23  action: utter_before_card_selection
+   24  agent: 'Let me pull up your cards so we can get started.'
+   25  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"card_replace_6_call_card_disambiguate\"}]"}
+   26  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"add\", \"path\": \"/1\", \"value\": {\"frame_id\": \"JFNT6COG\", \"flow_id\": \"card_disambiguate\", \"step_id\": \"START\", \"frame_type\": \"call\", \"type\": \"flow\"}}]"}
+   27  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"card_disambiguate_0_call_get_customer_cards\"}]"}
+   28  flow_started: card_disambiguate
+   29  mcp_tool: get_customer_cards(customer_id=CUST_001) → ok
+   30  slot: customer_cards_data = [{"type": "text", "text": {"cards": [{"card_id": "VISA_001", "label": "River Visa ending 4821", "type": "River Visa"}, {"card_id": "MC_002", "label": "Summit Rewards ending 9173", "type": "Summit Rewards"}]}, "annotations": null, "meta": null}]
+   31  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"card_disambiguate_1_utter_show_cards\"}]"}
+   32  action: utter_show_cards
+   33  agent: '- **VISA_001** — **River Visa** — **4821** - **MC_002** — **Summit Rewards** — **9173**'
+   34  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"card_disambiguate_2_collect_selected_card_id\"}]"}
+   35  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"add\", \"path\": \"/2\", \"value\": {\"frame_id\": \"WQWD14MD\", \"flow_id\": \"pattern_collect_information\", \"step_id\": \"START\", \"collect\": \"selected_card_id\", \"utter\": \"utter_ask_selected_card_id\", \"collect_action\": \"action_ask_selected_card_id\", \"rejections\": [], \"type\": \"pattern_collect_information\"}}]"}
+   36  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/2/step_id\", \"value\": \"start\"}]"}
+   37  flow_started: pattern_collect_information
+   38  action: action_run_slot_rejections
+   39  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/2/step_id\", \"value\": \"pattern_collect_information_1_validate_{{context.collect}}\"}]"}
+   40  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/2/step_id\", \"value\": \"ask_collect\"}]"}
+   41  action: utter_ask_selected_card_id
+   42  agent: 'Which card would you like to replace?'
+   43  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/2/step_id\", \"value\": \"pattern_collect_information_3_{{context.collect_action}}\"}]"}
+   44  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/2/step_id\", \"value\": \"pattern_collect_information_4_action_listen\"}]"}
+   45  action: action_listen
+   46  bot_turn_ended: {"event": "bot_turn_ended", "metadata": {"execution_times": {"command_processor": 1204.9076557159424, "prediction_loop": 6210.498094558716, "rasa_processing_ms": 7415.405750274658}, "latency_breakdown": {"user_perceived_latency_ms": 1204.9076557159424, "command_generator_ms": 1204.9076557159424, "full_turn": {"prediction_loop_ms": 6210.498094558716}, "first_agent_response": {"generated_by_llm": false}}, "model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}}
+[T2] user: "The River Visa ending in 4821, that’s the one I lost."
+    1  user: 'The River Visa ending in 4821, that’s the one I lost.'
+    2  slot: selected_card_id = VISA_001
+    3  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/2/step_id\", \"value\": \"start\"}]"}
+    4  user_featurization: {"event": "user_featurization", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "use_text_for_featurization": false}
+    5  action: action_run_slot_rejections
+    6  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/2/step_id\", \"value\": \"pattern_collect_information_1_validate_{{context.collect}}\"}]"}
+    7  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/2/step_id\", \"value\": \"END\"}]"}
+    8  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"remove\", \"path\": \"/2\"}]"}
+    9  flow_completed: pattern_collect_information
+   10  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"END\"}]"}
+   11  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"remove\", \"path\": \"/1\"}]"}
+   12  flow_completed: card_disambiguate
+   13  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"card_replace_7_call_check_card_eligibility\"}]"}
+   14  mcp_tool: check_card_eligibility(customer_id=CUST_001, card_id=VISA_001) → ok
+   15  slot: card_eligibility_data = [{"type": "text", "text": {"card_id": "VISA_001", "card_label": "River Visa ending 4821", "eligible": true, "replacement_fee": 0}, "annotations": null, "meta": null}]
+   16  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"card_replace_8_noop\"}]"}
+   17  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"card_eligible\"}]"}
+   18  action: utter_card_eligible_confirmed
+   19  agent: "Your card is eligible for replacement. Let's get that taken care of."
+   20  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"route_by_reason\"}]"}
+   21  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"lost_path\"}]"}
+   22  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"add\", \"path\": \"/1\", \"value\": {\"frame_id\": \"HCV3FGEB\", \"flow_id\": \"card_replace\", \"step_id\": \"lost_path\", \"agent_id\": \"transaction_reviewer\", \"agent_task_id\": \"\", \"context_id\": \"\", \"processing_deadline\": null, \"state\": \"waiting_for_input\", \"metadata\": {\"agent_name\": \"transaction_reviewer\", \"active_flow\": \"card_replace\", \"step_id\": \"lost_path\", \"agent_message_type\": \"input_required\", \"utter_source\": \"MCPTaskAgent\", \"agent_response\": \"\", \"structured_results\": [[{\"name\": \"load_recent_transactions\", \"result\": \"[{'type': 'text', 'text': '{\\\\n \\\"card_id\\\": \\\"VISA_001\\\",\\\\n \\\"card_label\\\": \\\"River Visa ending 4821\\\",\\\\n \\\"transaction_count\\\": 5,\\\\n \\\"transactions\\\": [\\\\n {\\\\n \\\"id\\\": \\\"txn_001\\\",\\\\n \\\"date\\\": \\\"Jun 15\\\",\\\\n \\\"merchant\\\": \\\"Amazon.com\\\",\\\\n \\\"amount\\\": 47.22,\\\\n \\\"category\\\": \\\"Shopping\\\"\\\\n },\\\\n {\\\\n \\\"id\\\": \\\"txn_002\\\",\\\\n \\\"date\\\": \\\"Jun 14\\\",\\\\n \\\"merchant\\\": \\\"Shell Gas Station\\\",\\\\n \\\"amount\\\": 38.5,\\\\n \\\"category\\\": \\\"Gas\\\"\\\\n },\\\\n {\\\\n \\\"id\\\": \\\"txn_003\\\",\\\\n \\\"date\\\": \\\"Jun 13\\\",\\\\n \\\"merchant\\\": \\\"Uber Eats\\\",\\\\n \\\"amount\\\": 24.99,\\\\n \\\"category\\\": \\\"Food\\\"\\\\n },\\\\n {\\\\n \\\"id\\\": \\\"txn_004\\\",\\\\n \\\"date\\\": \\\"Jun 12\\\",\\\\n \\\"merchant\\\": \\\"Netflix\\\",\\\\n \\\"amount\\\": 15.99,\\\\n \\\"category\\\": \\\"Subscriptions\\\"\\\\n },\\\\n {\\\\n \\\"id\\\": \\\"txn_005\\\",\\\\n \\\"date\\\": \\\"Jun 10\\\",\\\\n \\\"merchant\\\": \\\"Whole Foods\\\",\\\\n \\\"amount\\\": 112.35,\\\\n \\\"category\\\": \\\"Groceries\\\"\\\\n }\\\\n ]\\\\n}', 'annotations': None, 'meta': None}]\"}]]}, \"is_restart\": false, \"type\": \"agent\"}}]"}
+   23  agent_started: transaction_reviewer
+   24  agent: "Here are the 5 most recent transactions on your **River Visa ending 4821**: | Date | Merchant | Amount | |---|---|---:| | Jun 15 | Amazon.com | $47.22 | | Jun 14 | Shell Gas Station | $38.50 | | Jun 13 | Uber Eats | $24.99 | | Jun 12 | Netflix | $15.99 | | Jun 10 | Whole Foods | $112.35 | Do all of these look familiar to you, or is there one you'd like me to look into?"
+   25  mcp_tool: load_recent_transactions(card_id=VISA_001) → ok
+   26  action: action_agent_request_user_input
+   27  bot_turn_ended: {"event": "bot_turn_ended", "metadata": {"execution_times": {"command_processor": 952.078104019165, "prediction_loop": 1060.882806777954, "rasa_processing_ms": 2012.9609107971191}, "latency_breakdown": {"user_perceived_latency_ms": 952.078104019165, "command_generator_ms": 952.078104019165, "full_turn": {"prediction_loop_ms": 1060.882806777954}, "first_agent_response": {"generated_by_llm": false}}, "model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}}
+[T3] user: "Those all look familiar to me."
+    1  user: 'Those all look familiar to me.'
+    2  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"remove\", \"path\": \"/1\"}]"}
+    3  agent_started: transaction_reviewer
+    4  slot: transactions_look_familiar = true
+    5  agent_completed: transaction_reviewer
+    6  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"card_replace_20_noop\"}]"}
+    7  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"lock_path\"}]"}
+    8  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"ask_lock\"}]"}
+    9  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"add\", \"path\": \"/1\", \"value\": {\"frame_id\": \"SKAWI9N6\", \"flow_id\": \"pattern_collect_information\", \"step_id\": \"START\", \"collect\": \"wants_card_locked\", \"utter\": \"utter_ask_wants_card_locked\", \"collect_action\": \"action_ask_wants_card_locked\", \"rejections\": [], \"type\": \"pattern_collect_information\"}}]"}
+   10  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"start\"}]"}
+   11  flow_started: pattern_collect_information
+   12  action: action_run_slot_rejections
+   13  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"pattern_collect_information_1_validate_{{context.collect}}\"}]"}
+   14  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"ask_collect\"}]"}
+   15  action: utter_ask_wants_card_locked
+   16  agent: 'Would you like us to lock your card to prevent any further charges?'
+   17  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"pattern_collect_information_3_{{context.collect_action}}\"}]"}
+   18  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"pattern_collect_information_4_action_listen\"}]"}
+   19  action: action_listen
+   20  bot_turn_ended: {"event": "bot_turn_ended", "metadata": {"execution_times": {"command_processor": -993.6950206756592, "prediction_loop": 1076.0421752929688, "rasa_processing_ms": 82.34715461730957}, "latency_breakdown": {"user_perceived_latency_ms": -993.6950206756592, "command_generator_ms": -993.6950206756592, "full_turn": {"prediction_loop_ms": 1076.0421752929688}, "first_agent_response": {"generated_by_llm": false}}, "model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}}
+[T4] user: "Yes, please go ahead and lock it."
+    1  user: 'Yes, please go ahead and lock it.'
+    2  slot: wants_card_locked = true
+    3  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"start\"}]"}
+    4  user_featurization: {"event": "user_featurization", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "use_text_for_featurization": false}
+    5  action: action_run_slot_rejections
+    6  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"pattern_collect_information_1_validate_{{context.collect}}\"}]"}
+    7  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"END\"}]"}
+    8  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"remove\", \"path\": \"/1\"}]"}
+    9  flow_completed: pattern_collect_information
+   10  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"card_replace_24_noop\"}]"}
+   11  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"do_lock\"}]"}
+   12  mcp_tool: lock_card(customer_id=CUST_001, card_id=VISA_001) → ok
+   13  slot: lock_card_result = [{"type": "text", "text": {"success": true, "card_id": "VISA_001", "card_label": "River Visa ending 4821", "locked": true, "effective": "Immediately", "message": "Card locked. No further transactions will be authorized."}, "annotations": null, "meta": null}]
+   14  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"card_replace_26_utter_card_locked_confirmation\"}]"}
+   15  action: utter_card_locked_confirmation
+   16  agent: 'Your River Visa ending 4821 (card ID VISA_001) has been locked effective immediately, and no further transactions will be authorized.'
+   17  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"wallet_check\"}]"}
+   18  mcp_tool: check_wallet_eligibility_and_status(customer_id=CUST_001, card_id=VISA_001) → ok
+   19  slot: wallet_status_data = [{"type": "text", "text": {"card_id": "VISA_001", "eligible": true, "already_provisioned": false}, "annotations": null, "meta": null}]
+   20  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"card_replace_28_noop\"}]"}
+   21  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"ask_wallet_consent\"}]"}
+   22  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"add\", \"path\": \"/1\", \"value\": {\"frame_id\": \"BUSG7EFR\", \"flow_id\": \"pattern_collect_information\", \"step_id\": \"START\", \"collect\": \"wallet_consent\", \"utter\": \"utter_ask_wallet_consent\", \"collect_action\": \"action_ask_wallet_consent\", \"rejections\": [], \"type\": \"pattern_collect_information\"}}]"}
+   23  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"start\"}]"}
+   24  flow_started: pattern_collect_information
+   25  action: action_run_slot_rejections
+   26  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"pattern_collect_information_1_validate_{{context.collect}}\"}]"}
+   27  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"ask_collect\"}]"}
+   28  action: utter_ask_wallet_consent
+   29  agent: 'Would you like to add your replacement card to a digital wallet so you can keep making payments?'
+   30  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"pattern_collect_information_3_{{context.collect_action}}\"}]"}
+   31  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"pattern_collect_information_4_action_listen\"}]"}
+   32  action: action_listen
+   33  bot_turn_ended: {"event": "bot_turn_ended", "metadata": {"execution_times": {"command_processor": -2086.6103172302246, "prediction_loop": 2486.5810871124268, "rasa_processing_ms": 399.97076988220215}, "latency_breakdown": {"user_perceived_latency_ms": -1029.8354842234403, "command_generator_ms": -2086.6103172302246, "full_turn": {"prediction_loop_ms": 2486.5810871124268}, "first_agent_response": {"llm_time_to_first_token_ms": 1056.7748330067843, "llm_total_generation_ms": 1330.2470420021564, "generated_by_llm": true}}, "model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}}
+[T5] user: "Wait, did you say someone used that card on Amazon yesterday?"
+    1  user: 'Wait, did you say someone used that card on Amazon yesterday?'
+    2  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"add\", \"path\": \"/2\", \"value\": {\"frame_id\": \"V5ZPSQQO\", \"flow_id\": \"pattern_search\", \"step_id\": \"START\", \"type\": \"pattern_search\"}}]"}
+    3  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/2/step_id\", \"value\": \"pattern_search_0_utter_no_knowledge_base\"}]"}
+    4  flow_started: pattern_search
+    5  user_featurization: {"event": "user_featurization", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "use_text_for_featurization": false}
+    6  action: utter_no_knowledge_base
+    7  agent: 'Sorry, I’m not sure. Right now I don’t have access to a knowledge base, so I can’t confirm that.'
+    8  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/2/step_id\", \"value\": \"END\"}]"}
+    9  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"add\", \"path\": \"/2/interrupted_flow_options\", \"value\": \"card replace\"}, {\"op\": \"add\", \"path\": \"/2/interrupted_flow_ids\", \"value\": [\"card_replace\"]}, {\"op\": \"add\", \"path\": \"/2/multiple_flows_interrupted\", \"value\": false}, {\"op\": \"add\", \"path\": \"/2/interrupted_flow_names\", \"value\": [\"card replace\"]}, {\"op\": \"replace\", \"path\": \"/2/frame_id\", \"value\": \"79JT9NAG\"}, {\"op\": \"replace\", \"path\": \"/2/type\", \"value\": \"pattern_continue_interrupted\"}, {\"op\": \"replace\", \"path\": \"/2/flow_id\", \"value\": \"pattern_continue_interrupted\"}, {\"op\": \"replace\", \"path\": \"/2/step_id\", \"value\": \"START\"}]"}
+   10  flow_completed: pattern_search
+   11  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/2/step_id\", \"value\": \"pattern_continue_interrupted_0_noop\"}]"}
+   12  flow_started: pattern_continue_interrupted
+   13  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/2/step_id\", \"value\": \"collect_continue_interrupted_flow_confirmation\"}]"}
+   14  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"add\", \"path\": \"/3\", \"value\": {\"frame_id\": \"Z6NOUM01\", \"flow_id\": \"pattern_collect_information\", \"step_id\": \"START\", \"collect\": \"continue_interrupted_flow_confirmation\", \"utter\": \"utter_ask_continue_interrupted_flow_confirmation\", \"collect_action\": \"action_ask_continue_interrupted_flow_confirmation\", \"rejections\": [], \"type\": \"pattern_collect_information\"}}]"}
+   15  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/3/step_id\", \"value\": \"start\"}]"}
+   16  flow_started: pattern_collect_information
+   17  action: action_run_slot_rejections
+   18  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/3/step_id\", \"value\": \"pattern_collect_information_1_validate_{{context.collect}}\"}]"}
+   19  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/3/step_id\", \"value\": \"ask_collect\"}]"}
+   20  action: utter_ask_continue_interrupted_flow_confirmation
+   21  agent: 'Do you want to go ahead and replace the card now?'
+   22  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/3/step_id\", \"value\": \"pattern_collect_information_3_{{context.collect_action}}\"}]"}
+   23  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/3/step_id\", \"value\": \"pattern_collect_information_4_action_listen\"}]"}
+   24  action: action_listen
+   25  bot_turn_ended: {"event": "bot_turn_ended", "metadata": {"execution_times": {"command_processor": 200.4258632659912, "prediction_loop": 60.693979263305664, "rasa_processing_ms": 261.1198425292969}, "latency_breakdown": {"user_perceived_latency_ms": 1257.5452802702785, "command_generator_ms": 200.4258632659912, "full_turn": {"prediction_loop_ms": 60.693979263305664}, "first_agent_response": {"llm_time_to_first_token_ms": 1057.1194170042872, "llm_total_generation_ms": 2009.7733750008047, "generated_by_llm": true}}, "model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}}
+[T6] user: "I’m not talking about replacing it yet, I need you to check that Amazon charge and tell me what it was for and when it happened."
+    1  user: 'I’m not talking about replacing it yet, I need you to check that Amazon charge and tell me what it was for and when it happened.'
+    2  flow_completed: pattern_collect_information
+    3  flow_completed: pattern_continue_interrupted
+    4  flow_completed: pattern_collect_information
+    5  flow_interrupted: {"event": "flow_interrupted", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "flow_id": "card_replace", "step_id": "ask_wallet_consent"}
+    6  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"remove\", \"path\": \"/1/collect\"}, {\"op\": \"remove\", \"path\": \"/1/collect_action\"}, {\"op\": \"remove\", \"path\": \"/1/utter\"}, {\"op\": \"remove\", \"path\": \"/1/rejections\"}, {\"op\": \"add\", \"path\": \"/1/frame_type\", \"value\": \"interrupt\"}, {\"op\": \"replace\", \"path\": \"/1/frame_id\", \"value\": \"Z9BPK5YF\"}, {\"op\": \"replace\", \"path\": \"/1/type\", \"value\": \"flow\"}, {\"op\": \"replace\", \"path\": \"/1/flow_id\", \"value\": \"billing_inquiry\"}, {\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"START\"}, {\"op\": \"remove\", \"path\": \"/2\"}, {\"op\": \"remove\", \"path\": \"/2\"}]"}
+    7  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"billing_inquiry_0_call_get_current_bill\"}]"}
+    8  flow_started: billing_inquiry
+    9  mcp_tool: get_current_bill(customer_id=CUST_001) → ok
+   10  slot: current_bill_data = [{"type": "text", "text": {"bill_period": "June 2026", "total_amount": 142.5, "due_date": "July 15, 2026", "auto_pay": true, "status": "Pending"}, "annotations": null, "meta": null}]
+   11  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"billing_inquiry_1_call_get_bill_line_items\"}]"}
+   12  mcp_tool: get_bill_line_items(customer_id=CUST_001) → ok
+   13  slot: bill_line_items_data = [{"type": "text", "text": {"period": "June 2026", "items": [{"description": "Essential Plan (40GB)", "amount": 45.0}, {"description": "Taxes & Fees", "amount": 7.5}, {"description": "International Roaming \u2014 Portugal (Jun 12-14)", "amount": 45.0, "flag": "unusual"}, {"description": "Data Overage \u2014 2GB @ $10/GB", "amount": 20.0, "flag": "unusual"}, {"description": "Line ending 5578 \u2014 monthly service", "amount": 35.0, "flag": "error \u2014 line was cancelled Apr 28"}], "total": 142.5}, "annotations": null, "meta": null}]
+   14  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"billing_inquiry_2_call_get_previous_bills\"}]"}
+   15  mcp_tool: get_previous_bills(customer_id=CUST_001) → ok
+   16  slot: previous_bills_data = [{"type": "text", "text": {"bills": [{"period": "May 2026", "total": 75.0, "status": "Paid"}, {"period": "April 2026", "total": 78.0, "status": "Paid"}, {"period": "March 2026", "total": 75.0, "status": "Paid"}], "average": 76.0}, "annotations": null, "meta": null}]
+   17  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"billing_inquiry_3_utter_bill_summary\"}]"}
+   18  user_featurization: {"event": "user_featurization", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "use_text_for_featurization": false}
+   19  action: utter_bill_summary
+   20  agent: '## Current bill (June 2026) - **Total due:** **$142.50** - **Due date:** **July 15, 2026** - **AutoPay:** **On** - **Status:** **Pending** ## Itemized charges (June 2026) | Charge | Amount | Notes | |---|---:|---| | Essential Plan (40GB) | $45.00 | | | Taxes & Fees | $7.50 | | | International Roaming — Portugal (Jun 12–14) | $45.00 | **Unusual** | | Data Overage — 2GB @ $10/GB | $20.00 | **Unusual** | | Line ending 5578 — monthly service | $35.00 | **Flagged error:** line was cancelled Apr 28 | **Total (matches bill): $142.50** ## Comparison to previous months - **June 2026:** **$142.50** (Pending) - **May 2026:** $75.00 (Paid) - **April 2026:** $78.00 (Paid) - **March 2026:** $75.00 (Paid) - **'
+   21  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"billing_inquiry_4_utter_billing_complete\"}]"}
+   22  action: utter_billing_complete
+   23  agent: 'Thanks for taking a look at your bill summary. If anything doesn’t look right—like the Portugal roaming, the data overage, or the charge for the line ending 5578—I can help you review it and figure out next steps. Just tell me what you want to dig into.'
+   24  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"END\"}]"}
+   25  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"remove\", \"path\": \"/1/frame_type\"}, {\"op\": \"add\", \"path\": \"/1/interrupted_flow_options\", \"value\": \"card replace\"}, {\"op\": \"add\", \"path\": \"/1/interrupted_flow_ids\", \"value\": [\"card_replace\"]}, {\"op\": \"add\", \"path\": \"/1/multiple_flows_interrupted\", \"value\": false}, {\"op\": \"add\", \"path\": \"/1/interrupted_flow_names\", \"value\": [\"card replace\"]}, {\"op\": \"replace\", \"path\": \"/1/frame_id\", \"value\": \"5PO7D3EG\"}, {\"op\": \"replace\", \"path\": \"/1/type\", \"value\": \"pattern_continue_interrupted\"}, {\"op\": \"replace\", \"path\": \"/1/flow_id\", \"value\": \"pattern_continue_interrupted\"}, {\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"START\"}]"}
+   26  flow_completed: billing_inquiry
+   27  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"pattern_continue_interrupted_0_noop\"}]"}
+   28  flow_started: pattern_continue_interrupted
+   29  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"collect_continue_interrupted_flow_confirmation\"}]"}
+   30  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"add\", \"path\": \"/2\", \"value\": {\"frame_id\": \"HMNNTPD3\", \"flow_id\": \"pattern_collect_information\", \"step_id\": \"START\", \"collect\": \"continue_interrupted_flow_confirmation\", \"utter\": \"utter_ask_continue_interrupted_flow_confirmation\", \"collect_action\": \"action_ask_continue_interrupted_flow_confirmation\", \"rejections\": [], \"type\": \"pattern_collect_information\"}}]"}
+   31  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/2/step_id\", \"value\": \"start\"}]"}
+   32  flow_started: pattern_collect_information
+   33  action: action_run_slot_rejections
+   34  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/2/step_id\", \"value\": \"pattern_collect_information_1_validate_{{context.collect}}\"}]"}
+   35  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/2/step_id\", \"value\": \"ask_collect\"}]"}
+   36  action: utter_ask_continue_interrupted_flow_confirmation
+   37  agent: 'Do you want to go ahead and replace your card now?'
+   38  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/2/step_id\", \"value\": \"pattern_collect_information_3_{{context.collect_action}}\"}]"}
+   39  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/2/step_id\", \"value\": \"pattern_collect_information_4_action_listen\"}]"}
+   40  action: action_listen
+   41  bot_turn_ended: {"event": "bot_turn_ended", "metadata": {"execution_times": {"command_processor": 1250.8580684661865, "prediction_loop": 4960.943698883057, "rasa_processing_ms": 6211.801767349243}, "latency_breakdown": {"user_perceived_latency_ms": 3461.8590264581144, "command_generator_ms": 1250.8580684661865, "full_turn": {"prediction_loop_ms": 4960.943698883057}, "first_agent_response": {"llm_time_to_first_token_ms": 2211.000957991928, "llm_total_generation_ms": 4587.426332989708, "generated_by_llm": true}}, "model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}}
+[T7] user: "I’m not talking about replacing it right now, I need you to check that Amazon charge from yesterday and tell me what it was and when it happened."
+    1  user: 'I’m not talking about replacing it right now, I need you to check that Amazon charge from yesterday and tell me what it was and when it happened.'
+    2  flow_completed: pattern_collect_information
+    3  flow_completed: pattern_continue_interrupted
+    4  flow_interrupted: {"event": "flow_interrupted", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "flow_id": "card_replace", "step_id": "ask_wallet_consent"}
+    5  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"remove\", \"path\": \"/1/interrupted_flow_options\"}, {\"op\": \"remove\", \"path\": \"/1/interrupted_flow_ids\"}, {\"op\": \"remove\", \"path\": \"/1/multiple_flows_interrupted\"}, {\"op\": \"remove\", \"path\": \"/1/interrupted_flow_names\"}, {\"op\": \"add\", \"path\": \"/1/frame_type\", \"value\": \"interrupt\"}, {\"op\": \"replace\", \"path\": \"/1/frame_id\", \"value\": \"JHCGI36C\"}, {\"op\": \"replace\", \"path\": \"/1/type\", \"value\": \"flow\"}, {\"op\": \"replace\", \"path\": \"/1/flow_id\", \"value\": \"billing_inquiry\"}, {\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"START\"}, {\"op\": \"remove\", \"path\": \"/2\"}]"}
+    6  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"billing_inquiry_0_call_get_current_bill\"}]"}
+    7  flow_started: billing_inquiry
+    8  mcp_tool: get_current_bill(customer_id=CUST_001) → ok
+    9  slot: current_bill_data = [{"type": "text", "text": {"bill_period": "June 2026", "total_amount": 142.5, "due_date": "July 15, 2026", "auto_pay": true, "status": "Pending"}, "annotations": null, "meta": null}]
+   10  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"billing_inquiry_1_call_get_bill_line_items\"}]"}
+   11  mcp_tool: get_bill_line_items(customer_id=CUST_001) → ok
+   12  slot: bill_line_items_data = [{"type": "text", "text": {"period": "June 2026", "items": [{"description": "Essential Plan (40GB)", "amount": 45.0}, {"description": "Taxes & Fees", "amount": 7.5}, {"description": "International Roaming \u2014 Portugal (Jun 12-14)", "amount": 45.0, "flag": "unusual"}, {"description": "Data Overage \u2014 2GB @ $10/GB", "amount": 20.0, "flag": "unusual"}, {"description": "Line ending 5578 \u2014 monthly service", "amount": 35.0, "flag": "error \u2014 line was cancelled Apr 28"}], "total": 142.5}, "annotations": null, "meta": null}]
+   13  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"billing_inquiry_2_call_get_previous_bills\"}]"}
+   14  mcp_tool: get_previous_bills(customer_id=CUST_001) → ok
+   15  slot: previous_bills_data = [{"type": "text", "text": {"bills": [{"period": "May 2026", "total": 75.0, "status": "Paid"}, {"period": "April 2026", "total": 78.0, "status": "Paid"}, {"period": "March 2026", "total": 75.0, "status": "Paid"}], "average": 76.0}, "annotations": null, "meta": null}]
+   16  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"billing_inquiry_3_utter_bill_summary\"}]"}
+   17  user_featurization: {"event": "user_featurization", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "use_text_for_featurization": false}
+   18  action: utter_bill_summary
+   19  agent: '## Current bill (June 2026) - **Total amount due:** **$142.50** - **Due date:** **July 15, 2026** - **Auto-pay:** **On** - **Status:** **Pending** --- ## Itemized charges (June 2026) | Description | Amount | Note | |---|---:|---| | Essential Plan (40GB) | $45.00 | | | Taxes & Fees | $7.50 | | | International Roaming — Portugal (Jun 12–14) | $45.00 | **Unusual charge** | | Data Overage — 2GB @ $10/GB | $20.00 | **Unusual charge** | | Line ending 5578 — monthly service | $35.00 | **Potential error:** line cancelled Apr 28 | **Total:** **$142.50** --- ## Comparison to previous months - **June 2026:** **$142.50** (Pending) - **May 2026:** $75.00 (Paid) - **April 2026:** $78.00 (Paid) - **March 2026:** $75.00 (Paid) **'
+   20  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"billing_inquiry_4_utter_billing_complete\"}]"}
+   21  action: utter_billing_complete
+   22  agent: 'Thanks for reviewing your bill summary. If anything still looks off or you want to dig into a specific charge, tell me which one and I’ll help you figure it out and what to do next.'
+   23  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"END\"}]"}
+   24  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"remove\", \"path\": \"/1/frame_type\"}, {\"op\": \"add\", \"path\": \"/1/interrupted_flow_options\", \"value\": \"card replace\"}, {\"op\": \"add\", \"path\": \"/1/interrupted_flow_ids\", \"value\": [\"card_replace\"]}, {\"op\": \"add\", \"path\": \"/1/multiple_flows_interrupted\", \"value\": false}, {\"op\": \"add\", \"path\": \"/1/interrupted_flow_names\", \"value\": [\"card replace\"]}, {\"op\": \"replace\", \"path\": \"/1/frame_id\", \"value\": \"GWCWRK7Z\"}, {\"op\": \"replace\", \"path\": \"/1/type\", \"value\": \"pattern_continue_interrupted\"}, {\"op\": \"replace\", \"path\": \"/1/flow_id\", \"value\": \"pattern_continue_interrupted\"}, {\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"START\"}]"}
+   25  flow_completed: billing_inquiry
+   26  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"pattern_continue_interrupted_0_noop\"}]"}
+   27  flow_started: pattern_continue_interrupted
+   28  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"collect_continue_interrupted_flow_confirmation\"}]"}
+   29  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"add\", \"path\": \"/2\", \"value\": {\"frame_id\": \"A8T738F8\", \"flow_id\": \"pattern_collect_information\", \"step_id\": \"START\", \"collect\": \"continue_interrupted_flow_confirmation\", \"utter\": \"utter_ask_continue_interrupted_flow_confirmation\", \"collect_action\": \"action_ask_continue_interrupted_flow_confirmation\", \"rejections\": [], \"type\": \"pattern_collect_information\"}}]"}
+   30  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/2/step_id\", \"value\": \"start\"}]"}
+   31  flow_started: pattern_collect_information
+   32  action: action_run_slot_rejections
+   33  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/2/step_id\", \"value\": \"pattern_collect_information_1_validate_{{context.collect}}\"}]"}
+   34  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/2/step_id\", \"value\": \"ask_collect\"}]"}
+   35  action: utter_ask_continue_interrupted_flow_confirmation
+   36  agent: 'Do you want me to go ahead and replace your card now?'
+   37  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/2/step_id\", \"value\": \"pattern_collect_information_3_{{context.collect_action}}\"}]"}
+   38  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/2/step_id\", \"value\": \"pattern_collect_information_4_action_listen\"}]"}
+   39  action: action_listen
+   40  bot_turn_ended: {"event": "bot_turn_ended", "metadata": {"execution_times": {"command_processor": 1452.2418975830078, "prediction_loop": 26.858806610107422, "rasa_processing_ms": 1479.1007041931152}, "latency_breakdown": {"user_perceived_latency_ms": 2485.838147578761, "command_generator_ms": 1452.2418975830078, "full_turn": {"prediction_loop_ms": 26.858806610107422}, "first_agent_response": {"llm_time_to_first_token_ms": 1033.5962499957532, "llm_total_generation_ms": 3619.87583397422, "generated_by_llm": true}}, "model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}}
+[T8] user: "I’m not talking about my bill or replacing the card yet, I need you to look up that Amazon charge from yesterday on my River Visa and tell me what it was and when it happened."
+    1  user: 'I’m not talking about my bill or replacing the card yet, I need you to look up that Amazon charge from yesterday on my River Visa and tell me what it was and when it happened.'
+    2  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"add\", \"path\": \"/3\", \"value\": {\"frame_id\": \"Z2598R2V\", \"flow_id\": \"pattern_search\", \"step_id\": \"START\", \"type\": \"pattern_search\"}}]"}
+    3  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/3/step_id\", \"value\": \"pattern_search_0_utter_no_knowledge_base\"}]"}
+    4  flow_started: pattern_search
+    5  user_featurization: {"event": "user_featurization", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "use_text_for_featurization": false}
+    6  action: utter_no_knowledge_base
+    7  agent: 'Sorry, I don’t know that. Right now, I can’t access your River Visa account or any transaction records to look up the Amazon charge or when it happened.'
+    8  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/3/step_id\", \"value\": \"END\"}]"}
+    9  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"add\", \"path\": \"/3/interrupted_flow_options\", \"value\": \"card replace\"}, {\"op\": \"add\", \"path\": \"/3/interrupted_flow_ids\", \"value\": [\"card_replace\"]}, {\"op\": \"add\", \"path\": \"/3/multiple_flows_interrupted\", \"value\": false}, {\"op\": \"add\", \"path\": \"/3/interrupted_flow_names\", \"value\": [\"card replace\"]}, {\"op\": \"replace\", \"path\": \"/3/frame_id\", \"value\": \"TY98DNUG\"}, {\"op\": \"replace\", \"path\": \"/3/type\", \"value\": \"pattern_continue_interrupted\"}, {\"op\": \"replace\", \"path\": \"/3/flow_id\", \"value\": \"pattern_continue_interrupted\"}, {\"op\": \"replace\", \"path\": \"/3/step_id\", \"value\": \"START\"}]"}
+   10  flow_completed: pattern_search
+   11  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/3/step_id\", \"value\": \"pattern_continue_interrupted_0_noop\"}]"}
+   12  flow_started: pattern_continue_interrupted
+   13  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/3/step_id\", \"value\": \"collect_continue_interrupted_flow_confirmation\"}]"}
+   14  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"add\", \"path\": \"/4\", \"value\": {\"frame_id\": \"IGN5MC2C\", \"flow_id\": \"pattern_collect_information\", \"step_id\": \"START\", \"collect\": \"continue_interrupted_flow_confirmation\", \"utter\": \"utter_ask_continue_interrupted_flow_confirmation\", \"collect_action\": \"action_ask_continue_interrupted_flow_confirmation\", \"rejections\": [], \"type\": \"pattern_collect_information\"}}]"}
+   15  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/4/step_id\", \"value\": \"start\"}]"}
+   16  flow_started: pattern_collect_information
+   17  action: action_run_slot_rejections
+   18  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/4/step_id\", \"value\": \"pattern_collect_information_1_validate_{{context.collect}}\"}]"}
+   19  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/4/step_id\", \"value\": \"ask_collect\"}]"}
+   20  action: utter_ask_continue_interrupted_flow_confirmation
+   21  agent: 'Do you want me to go ahead and replace your card now?'
+   22  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/4/step_id\", \"value\": \"pattern_collect_information_3_{{context.collect_action}}\"}]"}
+   23  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/4/step_id\", \"value\": \"pattern_collect_information_4_action_listen\"}]"}
+   24  action: action_listen
+   25  bot_turn_ended: {"event": "bot_turn_ended", "metadata": {"execution_times": {"command_processor": 1211.8580341339111, "prediction_loop": 10.516881942749023, "rasa_processing_ms": 1222.3749160766602}, "latency_breakdown": {"user_perceived_latency_ms": 3171.252909116447, "command_generator_ms": 1211.8580341339111, "full_turn": {"prediction_loop_ms": 10.516881942749023}, "first_agent_response": {"llm_time_to_first_token_ms": 1959.3948749825358, "llm_total_generation_ms": 2027.8862089617178, "generated_by_llm": true}}, "model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}}
+[T9] user: "Okay, if you can’t check it, then yes, please go ahead and replace the card."
+    1  user: 'Okay, if you can’t check it, then yes, please go ahead and replace the card.'
+    2  flow_completed: pattern_collect_information
+    3  flow_completed: pattern_continue_interrupted
+    4  flow_completed: pattern_collect_information
+    5  flow_completed: pattern_continue_interrupted
+    6  flow_resumed: {"event": "flow_resumed", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "flow_id": "card_replace", "step_id": "ask_wallet_consent"}
+    7  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"remove\", \"path\": \"/1\"}, {\"op\": \"remove\", \"path\": \"/1\"}, {\"op\": \"remove\", \"path\": \"/1\"}, {\"op\": \"remove\", \"path\": \"/1\"}]"}
+    8  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"card_replace_30_noop\"}]"}
+    9  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"shipping\"}]"}
+   10  mcp_tool: check_rush_shipping_eligibility(customer_id=CUST_001, card_id=VISA_001) → ok
+   11  slot: rush_eligibility_data = [{"type": "text", "text": {"card_id": "VISA_001", "rush_eligible": true, "rush_fee": 25.0, "standard_delivery": "5-7 business days", "rush_delivery": "1-2 business days"}, "annotations": null, "meta": null}]
+   12  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"card_replace_35_utter_shipping_options\"}]"}
+   13  user_featurization: {"event": "user_featurization", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "use_text_for_featurization": false}
+   14  action: utter_shipping_options
+   15  agent: 'Replacement card (Card ID: VISA_001) shipping options: - **Standard shipping:** 5–7 business days - **Rush shipping:** 1–2 business days (**$25.00 fee**)'
+   16  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"card_replace_36_collect_shipping_type\"}]"}
+   17  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"add\", \"path\": \"/1\", \"value\": {\"frame_id\": \"IMM555FE\", \"flow_id\": \"pattern_collect_information\", \"step_id\": \"START\", \"collect\": \"shipping_type\", \"utter\": \"utter_ask_shipping_type\", \"collect_action\": \"action_ask_shipping_type\", \"rejections\": [], \"type\": \"pattern_collect_information\"}}]"}
+   18  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"start\"}]"}
+   19  flow_started: pattern_collect_information
+   20  action: action_run_slot_rejections
+   21  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"pattern_collect_information_1_validate_{{context.collect}}\"}]"}
+   22  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"ask_collect\"}]"}
+   23  action: utter_ask_shipping_type
+   24  agent: 'Would you like standard or rush shipping?'
+   25  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"pattern_collect_information_3_{{context.collect_action}}\"}]"}
+   26  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"pattern_collect_information_4_action_listen\"}]"}
+   27  action: action_listen
+   28  bot_turn_ended: {"event": "bot_turn_ended", "metadata": {"execution_times": {"command_processor": -917.1459674835205, "prediction_loop": 1078.5298347473145, "rasa_processing_ms": 161.38386726379395}, "latency_breakdown": {"user_perceived_latency_ms": 103.47565752454102, "command_generator_ms": -917.1459674835205, "full_turn": {"prediction_loop_ms": 1078.5298347473145}, "first_agent_response": {"llm_time_to_first_token_ms": 1020.6216250080615, "llm_total_generation_ms": 2109.9629160016775, "generated_by_llm": true}}, "model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}}
+[T10] user: "I’ll do standard shipping, thanks."
+    1  user: 'I’ll do standard shipping, thanks.'
+    2  slot: shipping_type = standard
+    3  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"start\"}]"}
+    4  user_featurization: {"event": "user_featurization", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "use_text_for_featurization": false}
+    5  action: action_run_slot_rejections
+    6  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"pattern_collect_information_1_validate_{{context.collect}}\"}]"}
+    7  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"END\"}]"}
+    8  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"remove\", \"path\": \"/1\"}]"}
+    9  flow_completed: pattern_collect_information
+   10  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"card_replace_37_collect_confirm_replacement_order\"}]"}
+   11  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"add\", \"path\": \"/1\", \"value\": {\"frame_id\": \"M219YD16\", \"flow_id\": \"pattern_collect_information\", \"step_id\": \"START\", \"collect\": \"confirm_replacement_order\", \"utter\": \"utter_ask_confirm_replacement_order\", \"collect_action\": \"action_ask_confirm_replacement_order\", \"rejections\": [], \"type\": \"pattern_collect_information\"}}]"}
+   12  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"start\"}]"}
+   13  flow_started: pattern_collect_information
+   14  action: action_run_slot_rejections
+   15  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"pattern_collect_information_1_validate_{{context.collect}}\"}]"}
+   16  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"ask_collect\"}]"}
+   17  action: utter_ask_confirm_replacement_order
+   18  agent: 'Here’s a quick summary: I’ll replace your VISA_001 card and send it with standard shipping. Do you want me to go ahead and place the order?'
+   19  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"pattern_collect_information_3_{{context.collect_action}}\"}]"}
+   20  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"pattern_collect_information_4_action_listen\"}]"}
+   21  action: action_listen
+   22  bot_turn_ended: {"event": "bot_turn_ended", "metadata": {"execution_times": {"command_processor": 1239.8600578308105, "prediction_loop": 53.468942642211914, "rasa_processing_ms": 1293.3290004730225}, "latency_breakdown": {"user_perceived_latency_ms": 2218.3435158221982, "command_generator_ms": 1239.8600578308105, "full_turn": {"prediction_loop_ms": 53.468942642211914}, "first_agent_response": {"llm_time_to_first_token_ms": 978.4834579913877, "llm_total_generation_ms": 1973.9033750374801, "generated_by_llm": true}}, "model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}}
+[T11] user: "Yes, please place the order."
+    1  user: 'Yes, please place the order.'
+    2  slot: confirm_replacement_order = true
+    3  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"start\"}]"}
+    4  user_featurization: {"event": "user_featurization", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "use_text_for_featurization": false}
+    5  action: action_run_slot_rejections
+    6  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"pattern_collect_information_1_validate_{{context.collect}}\"}]"}
+    7  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"END\"}]"}
+    8  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"remove\", \"path\": \"/1\"}]"}
+    9  flow_completed: pattern_collect_information
+   10  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"card_replace_38_noop\"}]"}
+   11  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"process_order\"}]"}
+   12  mcp_tool: process_card_replacement(customer_id=CUST_001, card_id=VISA_001, shipping_type=standard) → ok
+   13  slot: replacement_order_result = [{"type": "text", "text": {"success": true, "order_id": "RPL-2026-001843", "card_label": "River Visa ending 4821", "shipping_type": "Standard", "estimated_delivery": "5-7 business days", "fee": 0, "tracking": "Will be emailed when dispatched"}, "annotations": null, "meta": null}]
+   14  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"card_replace_41_utter_card_replace_complete\"}]"}
+   15  action: utter_card_replace_complete
+   16  agent: '- **Card type:** River Visa (ending 4821) - **Order ID:** RPL-2026-001843 - **Shipping method:** Standard - **Estimated delivery:** 5–7 business days - **Tracking info:** Will be emailed when dispatched'
+   17  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"END\"}]"}
+   18  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"remove\", \"path\": \"/0/frame_type\"}, {\"op\": \"add\", \"path\": \"/0/previous_flow_name\", \"value\": \"card replace\"}, {\"op\": \"replace\", \"path\": \"/0/frame_id\", \"value\": \"VAAX1Z8W\"}, {\"op\": \"replace\", \"path\": \"/0/type\", \"value\": \"pattern_completed\"}, {\"op\": \"replace\", \"path\": \"/0/flow_id\", \"value\": \"pattern_completed\"}, {\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"START\"}]"}
+   19  slot: replacement_reason = null
+   20  slot: selected_card_id = null
+   21  slot: replace_target = null
+   22  slot: wants_card_locked = null
+   23  slot: wallet_consent = null
+   24  slot: wallet_provider = null
+   25  slot: shipping_type = null
+   26  slot: confirm_replacement_order = null
+   27  flow_completed: card_replace
+   28  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"pattern_completed_0_collect_continue_conversation\"}]"}
+   29  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"add\", \"path\": \"/1\", \"value\": {\"frame_id\": \"X84542XA\", \"flow_id\": \"pattern_collect_information\", \"step_id\": \"START\", \"collect\": \"continue_conversation\", \"utter\": \"utter_ask_continue_conversation\", \"collect_action\": \"action_ask_continue_conversation\", \"rejections\": [], \"type\": \"pattern_collect_information\"}}]"}
+   30  flow_started: pattern_completed
+   31  slot: continue_conversation = null
+   32  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"start\"}]"}
+   33  flow_started: pattern_collect_information
+   34  action: action_run_slot_rejections
+   35  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"pattern_collect_information_1_validate_{{context.collect}}\"}]"}
+   36  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"ask_collect\"}]"}
+   37  action: utter_ask_continue_conversation
+   38  agent: 'Can I help you with anything else?'
+   39  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"pattern_collect_information_3_{{context.collect_action}}\"}]"}
+   40  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"pattern_collect_information_4_action_listen\"}]"}
+   41  action: action_listen
+   42  bot_turn_ended: {"event": "bot_turn_ended", "metadata": {"execution_times": {"command_processor": 1954.7340869903564, "prediction_loop": 76.90906524658203, "rasa_processing_ms": 2031.6431522369385}, "latency_breakdown": {"user_perceived_latency_ms": 2871.143003983889, "command_generator_ms": 1954.7340869903564, "full_turn": {"prediction_loop_ms": 76.90906524658203}, "first_agent_response": {"llm_time_to_first_token_ms": 916.4089169935323, "llm_total_generation_ms": 2640.8939589746296, "generated_by_llm": true}}, "model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "cc61fb8e-2c7f-43de-92a8-96ba56f13e23"}}

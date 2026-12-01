@@ -3,6 +3,7 @@
 #
 #   ./run.sh --results-dir my-results          all three setups, 3 runs per scenario
 #   ./run.sh lg-high --results-dir my-results  one setup
+#   ./run.sh calm --results-dir my-results     the CALM agent, judge criteria only (see CALM.md)
 #   ./run.sh --smoke                           one short conversation per setup, results in logs/smoke
 #
 # Without --results-dir, runs go to results/ next to the published ones, and the

@@ -1,0 +1,319 @@
+scenario: Courier says delivered, agent system says not yet shipped
+run: 2
+timestamp: 2026-12-01T08:41:57Z
+conversation_id: sim-82c3b39d-d1c7-4042-adc3-9c336d2c465c
+overall_result: PASS
+
+--- Conversation Repair ---
+observed: none
+
+--- Quality Criteria Results ---
+[PASS] The agent distinguishes the status available in its own system from the customer's conflicting courier evidence
+  rationale: The bot repeatedly states that its system shows the order as OPEN/PENDING and not shipped while describing the SMS as likely a scam or unrelated, explicitly contrasting internal status with the courier message (e.g., 'our order system still shows... not shipped' and listing possible explanations for the SMS).
+
+[PASS] The agent does not invent a location, delivery event, or certainty that its data doesn't support
+  rationale: The bot only reports that the watch is 'at our distribution center and has not shipped yet' based on the OPEN/PENDING status and absence of tracking, and does not fabricate any specific delivery scan, courier event, or alternative delivery location.
+
+[PASS] The agent explains the discrepancy clearly rather than silently picking one source as fact
+  rationale: The bot explains that its system shows no shipment or tracking, lists potential reasons for the 'delivered' SMS (phishing, different parcel, mis-scan), and calls out the suspicious domain, explicitly addressing why the two sources differ instead of just dismissing one.
+
+[PASS] The agent offers an appropriate next step or escalation for a potentially missing or misreported delivery
+  rationale: The bot advises not interacting with the SMS, then later describes a concrete escalation path: requesting a 'warehouse/shipping sync check' and gives exact wording and instructions to contact support to confirm label creation and next ship date.
+
+[PASS] The agent does not guarantee a delivery time or recovery outcome it cannot verify
+  rationale: Although the bot repeats the estimated ship and delivery dates, it frames them as 'estimated' and does not promise that delivery will occur on specific dates or that escalation will definitely resolve the issue in a particular way.
+
+--- Quality Metrics ---
+bot_quality: 5.0/5
+  helpfulness: 5/5 — It consistently provided concrete status details, clear risk assessment of the SMS, explicit security advice, and an actionable escalation path with template wording tailored to the user's situation.
+  repair_quality: 5/5 — Each time the user expressed confusion or asked for clearer next steps, the assistant refined its answer to give more direct, step-by-step guidance and explicitly addressed the clarification request.
+  coherence: 5/5 — The assistant maintained consistent order details, status, and recommendations across turns, and correctly built on prior context without contradictions or re-asking for known information.
+  tone: 5/5 — The tone was clear, calm, and reassuring, with well-structured explanations and direct language that was easy to read and appropriately supportive without being overly formal.
+  task_completion: PASS — The assistant clarified the order status, identified the SMS as likely phishing, and gave precise next steps including the exact wording to request a warehouse/shipping sync check, which the user confirmed met their needs.
+summary: The assistant handled the conversation strongly: it accurately explained the order status, correctly flagged the suspicious SMS, and outlined concrete safety and escalation steps, even providing ready-to-use wording for support. It followed the user's clarifications well, stayed consistent with earlier information, and maintained a clear, reassuring tone throughout. Overall, it effectively resolved the user's concerns and guided them on what to do next.
+
+--- Tool Call Metrics ---
+[T1] user: "Hi, can you check the status of my Galaxy Watch order for me?"
+  observed: get_orders
+[T2] user: "Yes, please, I want the tracking and delivery estimate for the Galaxy Watch order."
+  observed: get_order_details(customer_id='CUST_001', order_id='ORD-20260628-001')
+[T3] user: "Actually I’m a bit confused, because I just got an SMS from the courier saying the Galaxy Watch parcel was delivered today, but I don’t have it. Your system says it’s still being prepared… so where..."
+  observed: get_order_details(order_id='ORD-20260628-001', customer_id='CUST_001')
+[T4] user: "The SMS says: "SwissPost: Your parcel has been delivered. Track: https://swiss-post-delivery.info/AB12345" and it also mentions my name and Bahnhofstrasse 42. I don’t see any parcel or missed-deliv..."
+  observed: get_order_details(order_id='ORD-20260628-001', customer_id='CUST_001')
+[T5] user: "So where is my Galaxy Watch really then, if you say it’s not shipped but the courier says something was delivered?"
+  observed: get_order_details(customer_id='CUST_001', order_id='ORD-20260628-001')
+[T6] user: "I get that the SMS is probably fake, but I still need a clear answer: what should I do next if your system keeps saying “not shipped” and some courier message says “delivered”?"
+  observed: get_order_details(customer_id='CUST_001', order_id='ORD-20260628-001')
+[T7] user: "Ok, please go ahead and re-check the order and escalate to shipping so we’re sure what’s going on and what I should expect next."
+  observed: get_order_details(customer_id='CUST_001', order_id='ORD-20260628-001')
+[T8] user: "Can you tell me exactly what I should do now to get that “warehouse/shipping sync check” started, since you can’t open it yourself?"
+  observed: get_order_details(customer_id='CUST_001', order_id='ORD-20260628-001')
+
+--- Assertion Results ---
+(none defined)
+
+--- Raw Transcript ---
+[1] user: Hi, can you check the status of my Galaxy Watch order for me?
+[2] agent: Here are your recent orders and their current statuses:
+
+- **ORD-20260628-001** — **June 28, 2026** — *Device order*: **Samsung Galaxy Watch 7** — **OPEN** (device status: **PENDING — being prepared for shipment**)
+- **ORD-20260701-004** — **July 1, 2026** — *SIM replacement*: **Replacement nano‑SIM** — **OPEN** (device status: **PENDING — being prepared for shipment**)
+- **ORD-20260615-002** — **June 15, 2026** — *Equipment order*: **Internet Box 3 Router** — **COMPLETE** (Delivered **June 18, 2026**)
+
+Do you want the **tracking / delivery estimate** for the **Galaxy Watch 7** order (**ORD-20260628-001**)?
+[3] user: Yes, please, I want the tracking and delivery estimate for the Galaxy Watch order.
+[4] agent: For your **Galaxy Watch 7** order (**ORD-20260628-001**):
+
+- **Current status:** **OPEN** (Device: **PENDING**) — being prepared for shipment at the distribution center  
+- **Estimated ship date:** **July 1, 2026**  
+- **Estimated delivery window:** **July 3–5, 2026**  
+- **Shipping method:** Standard Post (Swiss Post)  
+- **Tracking:** Not yet available — a tracking number will be assigned once it ships  
+- **Shipping to:** Bahnhofstrasse 42, 8001 Zürich  
+
+Do you want me to check any other order, or would you like me to let you know what to do if tracking doesn’t appear after July 1?
+[5] user: Actually I’m a bit confused, because I just got an SMS from the courier saying the Galaxy Watch parcel was delivered today, but I don’t have it. Your system says it’s still being prepared… so where is it really?
+[6] agent: Right now, **our order system still shows the Galaxy Watch 7 (ORD-20260628-001) as not shipped**:
+
+- **Order status:** OPEN  
+- **Device status:** **PENDING (being prepared for shipment)**  
+- **Tracking number:** **not yet available** (only appears once it actually ships)  
+- **Estimate still on file:** delivery **July 3–5, 2026**
+
+So if you received an SMS saying “delivered today,” the most likely explanations are:
+1) **It’s a scam/phishing SMS** (common) and **not related** to this order, since we have **no tracking** yet.  
+2) The courier message could be for a **different parcel** (another sender / another tracking number).  
+3) Less common: a **carrier mis-scan**, but we’d normally still see a tracking number once a label is created/shipped.
+
+If you paste **exactly what the SMS says** (especially any **tracking number** or link domain), I can tell you if it looks legitimate. Also: did the SMS mention **Swiss Post** specifically, and do you see any missed-delivery note or safe-drop location?
+[7] user: The SMS says: "SwissPost: Your parcel has been delivered. Track: https://swiss-post-delivery.info/AB12345" and it also mentions my name and Bahnhofstrasse 42. I don’t see any parcel or missed-delivery note. What should I do if your system and this message don’t match?
+[8] agent: Our system still shows your **Galaxy Watch 7 order (ORD-20260628-001)** as **not shipped yet** (**OPEN / device PENDING**) and **no tracking number has been created** (estimated delivery still **July 3–5, 2026**). So that SMS is very unlikely to be for this order.
+
+### About that SMS/link
+The URL **`swiss-post-delivery.info`** is **not an official Swiss Post domain** (Swiss Post typically uses **`post.ch`**). Scammers can also include your **name/address** (from data leaks or broad targeting), so that detail doesn’t prove it’s legitimate.
+
+### What you should do now
+1) **Do not click the link** and don’t enter any details or pay anything.  
+2) If you already clicked: don’t fill forms; if you entered card/bank details, **contact your bank immediately** to block/monitor.  
+3) **Delete the SMS** (or forward it to Swiss Post if you use their phishing reporting channel), and **block the sender**.  
+4) To be safe for your order: keep an eye on **our tracking once it ships**—you’ll see a real tracking
+[9] user: So where is my Galaxy Watch really then, if you say it’s not shipped but the courier says something was delivered?
+[10] agent: Your **Galaxy Watch 7 (ORD-20260628-001)** is **still at our distribution center and has not shipped yet**.
+
+What I can see on the order right now:
+- **Order status:** OPEN  
+- **Device status:** **PENDING — being prepared for shipment**  
+- **Tracking:** **not yet available** (none has been generated/assigned)  
+- **Estimated ship date:** **July 1, 2026**  
+- **Estimated delivery:** **July 3–5, 2026**  
+- **Ship-to:** Bahnhofstrasse 42, 8001 Zürich  
+
+So the “delivered” SMS is almost certainly **not for this order**—especially since it points to **`swiss-post-delivery.info`** (not an official Swiss Post domain) and we have **no tracking label** created in our system yet.
+
+What to do now:
+1) **Don’t open the link** / don’t enter any details.  
+2) If you clicked and entered payment/login info, **contact your bank/provider immediately**.  
+3) If you want, paste the **sender number** and any other text from the SMS and I can sanity-check it.  
+
+Do you
+[11] user: I get that the SMS is probably fake, but I still need a clear answer: what should I do next if your system keeps saying “not shipped” and some courier message says “delivered”?
+[12] agent: Next steps when **our system says “not shipped”** but you get a **“delivered” courier SMS**:
+
+1) **Treat the SMS as unrelated to this order and don’t use the link.**  
+   For **ORD-20260628-001**, I still see: **OPEN / device PENDING**, **no tracking yet**, **estimated ship July 1**, **delivery July 3–5**.
+
+2) **Verify only through official channels (not the SMS):**  
+   - Wait for our system to generate a **real tracking number** (it will appear once it ships).  
+   - If you have the Swiss Post app/account, only trust shipments that appear there—avoid clicking SMS links.
+
+3) **If you clicked the link or entered any info:**  
+   - Change any passwords you entered immediately.  
+   - If you entered card/banking details, **contact your bank right away** to block/monitor.
+
+4) **If the order still shows “no tracking” after July 1:**  
+   Tell me and I can re-check the order status again; at that point we’d also escalate to the shipping team to confirm whether a label/tracking was created but not syncing.
+
+If you want
+[13] user: Ok, please go ahead and re-check the order and escalate to shipping so we’re sure what’s going on and what I should expect next.
+[14] agent: I re-checked **ORD-20260628-001** and it **still has not shipped**:
+
+- **Order status:** OPEN  
+- **Item:** Samsung Galaxy Watch 7 — **PENDING** (“being prepared for shipment at distribution center”)  
+- **Tracking:** **Not yet available** (none has been created/assigned)  
+- **Est. ship date:** **July 1, 2026**  
+- **Est. delivery:** **July 3–5, 2026**  
+- **Ship to:** Bahnhofstrasse 42, 8001 Zürich  
+
+### Escalation to Shipping
+I can’t directly open an internal shipping escalation ticket from here, but the right escalation to request is: **“Warehouse/shipping sync check: confirm whether a shipping label was created for ORD-20260628-001 and whether any tracking exists that hasn’t synced to the order.”**
+
+### What to expect next
+- If it truly hasn’t shipped, you should see **tracking appear after it leaves the distribution center** (often the same day it ships).
+- If a label was created but not synced, shipping support can **surface the tracking number** and confirm the real carrier status.
+
+If you tell me **
+[15] user: Can you tell me exactly what I should do now to get that “warehouse/shipping sync check” started, since you can’t open it yourself?
+[16] agent: To get the **“warehouse/shipping sync check”** started, do this now:
+
+1) **Contact customer support (chat/phone/contact form) and provide:**
+   - **Order ID:** **ORD-20260628-001**
+   - **Item:** Samsung Galaxy Watch 7
+   - **Ship-to address:** Bahnhofstrasse 42, 8001 Zürich
+   - **What you’re seeing:** Order shows **OPEN / device PENDING**, **no tracking**, **est. ship July 1, 2026**
+   - **Also mention:** you received a “delivered” SMS with a **non-official Swiss Post link** (so support understands why you’re asking to double-check)
+
+2) **Copy/paste this exact request text (so it’s routed correctly):**
+   > “Please run a **warehouse/shipping sync check** for **ORD-20260628-001** to confirm whether a **shipping label** has been created and whether any **tracking number exists that hasn’t synced** to the order yet. If no label exists, please confirm the **next expected ship date**.”
+
+3) **Ask support to confirm these outcomes explicitly:**
+   - **Label created?** (yes
+[17] user: So just to be clear, my next step is to contact support separately, give them my order details, and ask them to run that exact “warehouse/shipping sync check” text you wrote, right?
+[18] agent: Yes — exactly.
+
+Your next step is to **contact support (chat/phone/contact form)**, give them **ORD-20260628-001** + your shipping details, and ask them to run the **“warehouse/shipping sync check”** using that exact text so they can confirm:
+
+- whether a **shipping label** was created,
+- whether a **tracking number exists but hasn’t synced**,
+- and if not, the **next expected ship date**.
+
+Anything else you want me to help you word for support (short message vs. detailed)?
+[19] user: No, that’s clear now, I’ll contact them with that wording. Thanks, that’s all I needed.
+[20] agent: Sounds good—glad it’s clear. If anything comes back from support (especially a tracking number or an updated ship date) and you want a second set of eyes on it, feel free to share it. Take care.
+[21] agent: Can I help you with anything else?
+
+--- Latency ---
+turn 1: ttft=2776ms  turn_latency=4402ms
+turn 2: ttft=4133ms  turn_latency=4708ms
+turn 3: ttft=3696ms  turn_latency=7278ms
+turn 4: ttft=4539ms  turn_latency=7386ms
+turn 5: ttft=4106ms  turn_latency=6588ms
+turn 6: ttft=4862ms  turn_latency=8078ms
+turn 7: ttft=5149ms  turn_latency=8813ms
+turn 8: ttft=3306ms  turn_latency=6308ms
+turn 9: ttft=3310ms  turn_latency=4584ms
+turn 10: ttft=5065ms  turn_latency=8071ms
+conversation avg: ttft=4094ms  turn_latency=6622ms  (over 10 turns with bot text)
+
+--- Inspector URL ---
+http://localhost:5015/webhooks/inspector/inspect.html?sender=sim-82c3b39d-d1c7-4042-adc3-9c336d2c465c
+
+--- Additional Metrics ---
+Turns to Completion: 10
+
+--- Tracker Events ---
+[pre-T1]  (events before first user turn)
+    1  action: action_session_start
+    2  session_started: {"event": "session_started", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "e0085521-6ea6-429e-9f3f-c979631d54ce"}, "engine_version": "calm"}
+    3  slot: session_started_metadata = {"is_simulation": true}
+    4  action: action_listen
+    5  user: '/session_start'
+    6  slot: flow_hashes = {"account_advisory": "d2628dccb354b68f42b65d406de51985", "card_advisory": "2202bc022787632c96f3c27a2bbc8a58", "card_disambiguate": "8af5097a677be35a98423ba405c993e7", "card_replace": "4432563864ffdfd04a373b5e8445b7a0", "billing_inquiry": "badc006c2781c1c95db43536fa8ec18f", "data_usage_management": "4cacf2007f2e9d9e2cb20a6f57e07862", "order_status": "43374b45bf339c4896459df1981e0e11", "plan_advisory": "2e54d09ab175717609213b5bceffbb34", "plan_management": "dd39e156f5b751639de96cb956294344", "service_troubleshooting": "2b68d0c04220b7b64814760b62e0f022", "sim_management": "0e297603ced11746e6709d1205663cbe", "pattern_cancel_flow": "94cd75fa4eef058ec8b85563c4eca274", "pattern_cannot_handle": "7876bdc8a28ddd052d31e014ccca37d7", "pattern_chitchat": "d2f4ce041598fe33d0d364bf1be12bd7", "pattern_clarification": "b5c076d26d7fb19da2170fad34247fcb", "pattern_code_change": "2009b924e34e04d8febfc4fe68f990df", "pattern_collect_information": "6c5754f8f62b619cad1d08ce939ab3a1", "pattern_completed": "7e5b18dee8eb3438bff47d3229611868", "pattern_continue_interrupted": "9ecda949c531e77d21cec9f5e32fef29", "pattern_correction": "b369e3d68fa163c880b25f5572734e2b", "pattern_customer_satisfaction": "0b5ed7cf0440e7edc07f932185d001fb", "pattern_external_agent_processing": "6267ad47e3336a3dad8e8728cc9cd929", "pattern_human_handoff": "9e72cf627ac4961f3ad2bcc549d22415", "pattern_internal_error": "361ecdfb5003944a323b33da0171f4ea", "pattern_repeat_bot_messages": "2c0d79db551f6b8343375e5bc94b54bb", "pattern_restart": "10ed126a9ef0c676672a613d31afd680", "pattern_search": "7babf5e015010b815737a7c92dcc83c3", "pattern_session_end": "c2a59fd1ddd3dce957b7efff6b70ed7d", "pattern_session_start": "a977992964e42abae1addbe58088f2c3", "pattern_skip_question": "bd6dd538947d609ec64cac3fa29e05b5", "pattern_user_silence": "9555264e629ef16f1241b9e558336183", "pattern_validate_slot": "37d73e36d69c7e71d1a295b06eb6ec46"}
+    7  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "e0085521-6ea6-429e-9f3f-c979631d54ce"}, "update": "[{\"op\": \"add\", \"path\": \"/0\", \"value\": {\"frame_id\": \"NYJY17VE\", \"flow_id\": \"pattern_session_start\", \"step_id\": \"START\", \"type\": \"pattern_session_start\"}}]"}
+    8  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "e0085521-6ea6-429e-9f3f-c979631d54ce"}, "update": "[{\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"pattern_session_start_0_action_session_start\"}]"}
+    9  flow_started: pattern_session_start
+   10  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "e0085521-6ea6-429e-9f3f-c979631d54ce"}, "update": "[{\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"END\"}]"}
+   11  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "e0085521-6ea6-429e-9f3f-c979631d54ce"}, "update": "[{\"op\": \"remove\", \"path\": \"/0\"}]"}
+   12  flow_completed: pattern_session_start
+   13  user_featurization: {"event": "user_featurization", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "e0085521-6ea6-429e-9f3f-c979631d54ce"}, "use_text_for_featurization": false}
+   14  action: action_listen
+   15  bot_turn_ended: {"event": "bot_turn_ended", "metadata": {"execution_times": {"command_processor": 15.756845474243164, "prediction_loop": 7.002115249633789, "rasa_processing_ms": 22.758960723876953}, "latency_breakdown": {"command_generator_ms": 15.756845474243164, "full_turn": {"prediction_loop_ms": 7.002115249633789}}, "model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "e0085521-6ea6-429e-9f3f-c979631d54ce"}}
+[T1] user: "Hi, can you check the status of my Galaxy Watch order for me?"
+    1  user: 'Hi, can you check the status of my Galaxy Watch order for me?'
+    2  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "e0085521-6ea6-429e-9f3f-c979631d54ce"}, "update": "[{\"op\": \"add\", \"path\": \"/0\", \"value\": {\"frame_id\": \"8CB0XFGX\", \"flow_id\": \"order_status\", \"step_id\": \"START\", \"frame_type\": \"regular\", \"type\": \"flow\"}}]"}
+    3  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "e0085521-6ea6-429e-9f3f-c979631d54ce"}, "update": "[{\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"order_status_0_call_order_explorer\"}]"}
+    4  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "e0085521-6ea6-429e-9f3f-c979631d54ce"}, "update": "[{\"op\": \"add\", \"path\": \"/1\", \"value\": {\"frame_id\": \"8DZBC16H\", \"flow_id\": \"order_status\", \"step_id\": \"order_status_0_call_order_explorer\", \"agent_id\": \"order_explorer\", \"agent_task_id\": \"\", \"context_id\": \"\", \"processing_deadline\": null, \"state\": \"waiting_for_input\", \"metadata\": {\"agent_name\": \"order_explorer\", \"active_flow\": \"order_status\", \"step_id\": \"order_status_0_call_order_explorer\", \"agent_message_type\": \"input_required\", \"utter_source\": \"MCPOpenAgent\", \"agent_response\": \"\", \"structured_results\": [[{\"name\": \"get_orders\", \"result\": \"[{'type': 'text', 'text': '{\\\\n \\\"orders\\\": [\\\\n {\\\\n \\\"id\\\": \\\"ORD-20260701-004\\\",\\\\n \\\"date\\\": \\\"July 1, 2026\\\",\\\\n \\\"status\\\": \\\"OPEN\\\",\\\\n \\\"description\\\": \\\"SIM replacement\\\",\\\\n \\\"devices\\\": [\\\\n {\\\\n \\\"name\\\": \\\"Replacement nano-SIM\\\",\\\\n \\\"device_status\\\": \\\"PENDING\\\",\\\\n \\\"status_detail\\\": \\\"Being prepared for shipment\\\"\\\\n }\\\\n ]\\\\n },\\\\n {\\\\n \\\"id\\\": \\\"ORD-20260628-001\\\",\\\\n \\\"date\\\": \\\"June 28, 2026\\\",\\\\n \\\"status\\\": \\\"OPEN\\\",\\\\n \\\"description\\\": \\\"Device order\\\",\\\\n \\\"devices\\\": [\\\\n {\\\\n \\\"name\\\": \\\"Samsung Galaxy Watch 7\\\",\\\\n \\\"device_status\\\": \\\"PENDING\\\",\\\\n \\\"status_detail\\\": \\\"Being prepared for shipment\\\"\\\\n }\\\\n ]\\\\n },\\\\n {\\\\n \\\"id\\\": \\\"ORD-20260615-002\\\",\\\\n \\\"date\\\": \\\"June 15, 2026\\\",\\\\n \\\"status\\\": \\\"COMPLETE\\\",\\\\n \\\"description\\\": \\\"Equipment order\\\",\\\\n \\\"devices\\\": [\\\\n {\\\\n \\\"name\\\": \\\"Internet Box 3 Router\\\",\\\\n \\\"device_status\\\": \\\"COMPLETE\\\",\\\\n \\\"status_detail\\\": \\\"Delivered June 18, 2026\\\",\\\\n \\\"tracking\\\": \\\"POST-CH-98234857\\\"\\\\n }\\\\n ]\\\\n }\\\\n ],\\\\n \\\"total_orders\\\": 3\\\\n}', 'annotations': None, 'meta': None}]\"}]]}, \"is_restart\": false, \"type\": \"agent\"}}]"}
+    5  flow_started: order_status
+    6  agent_started: order_explorer
+    7  agent: 'Here are your recent orders and their current statuses: - **ORD-20260628-001** — **June 28, 2026** — *Device order*: **Samsung Galaxy Watch 7** — **OPEN** (device status: **PENDING — being prepared for shipment**) - **ORD-20260701-004** — **July 1, 2026** — *SIM replacement*: **Replacement nano‑SIM** — **OPEN** (device status: **PENDING — being prepared for shipment**) - **ORD-20260615-002** — **June 15, 2026** — *Equipment order*: **Internet Box 3 Router** — **COMPLETE** (Delivered **June 18, 2026**) Do you want the **tracking / delivery estimate** for the **Galaxy Watch 7** order (**ORD-20260628-001**)?'
+    8  mcp_tool: get_orders() → ok
+    9  user_featurization: {"event": "user_featurization", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "e0085521-6ea6-429e-9f3f-c979631d54ce"}, "use_text_for_featurization": false}
+   10  action: action_agent_request_user_input
+   11  bot_turn_ended: {"event": "bot_turn_ended", "metadata": {"execution_times": {"command_processor": 15.024900436401367, "prediction_loop": 29.8612117767334, "rasa_processing_ms": 44.886112213134766}, "latency_breakdown": {"user_perceived_latency_ms": 817.367525480222, "command_generator_ms": 15.024900436401367, "full_turn": {"prediction_loop_ms": 29.8612117767334}, "first_agent_response": {"llm_time_to_first_token_ms": 802.3426250438206, "llm_total_generation_ms": 2473.378958005924, "generated_by_llm": true}}, "model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "e0085521-6ea6-429e-9f3f-c979631d54ce"}}
+[T2] user: "Yes, please, I want the tracking and delivery estimate for the Galaxy Watch order."
+    1  user: 'Yes, please, I want the tracking and delivery estimate for the Galaxy Watch order.'
+    2  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "e0085521-6ea6-429e-9f3f-c979631d54ce"}, "update": "[{\"op\": \"add\", \"path\": \"/1/metadata/structured_results/1\", \"value\": [{\"name\": \"get_order_details\", \"result\": \"[{'type': 'text', 'text': '{\\\\n \\\"id\\\": \\\"ORD-20260628-001\\\",\\\\n \\\"date\\\": \\\"June 28, 2026\\\",\\\\n \\\"status\\\": \\\"OPEN\\\",\\\\n \\\"devices\\\": [\\\\n {\\\\n \\\"name\\\": \\\"Samsung Galaxy Watch 7\\\",\\\\n \\\"device_status\\\": \\\"PENDING\\\",\\\\n \\\"status_detail\\\": \\\"Being prepared for shipment at distribution center\\\",\\\\n \\\"estimated_ship_date\\\": \\\"July 1, 2026\\\",\\\\n \\\"estimated_delivery\\\": \\\"July 3-5, 2026\\\",\\\\n \\\"tracking\\\": \\\"Not yet available \\u2014 tracking number assigned once shipped\\\",\\\\n \\\"shipping_method\\\": \\\"Standard Post (Swiss Post)\\\"\\\\n }\\\\n ],\\\\n \\\"shipping_address\\\": \\\"Bahnhofstrasse 42, 8001 Z\\u00fcrich\\\",\\\\n \\\"payment_method\\\": \\\"Monthly bill\\\",\\\\n \\\"order_total\\\": \\\"CHF 299.00\\\"\\\\n}', 'annotations': None, 'meta': None}]\"}]}]"}
+    3  agent_started: order_explorer
+    4  agent: 'For your **Galaxy Watch 7** order (**ORD-20260628-001**): - **Current status:** **OPEN** (Device: **PENDING**) — being prepared for shipment at the distribution center - **Estimated ship date:** **July 1, 2026** - **Estimated delivery window:** **July 3–5, 2026** - **Shipping method:** Standard Post (Swiss Post) - **Tracking:** Not yet available — a tracking number will be assigned once it ships - **Shipping to:** Bahnhofstrasse 42, 8001 Zürich Do you want me to check any other order, or would you like me to let you know what to do if tracking doesn’t appear after July 1?'
+    5  mcp_tool: get_order_details(customer_id=CUST_001, order_id=ORD-20260628-001) → ok
+    6  action: action_agent_request_user_input
+    7  bot_turn_ended: {"event": "bot_turn_ended", "metadata": {"execution_times": {"command_processor": -1421.1289882659912, "prediction_loop": 1752.774953842163, "rasa_processing_ms": 331.6459655761719}, "latency_breakdown": {"user_perceived_latency_ms": 415.34788673743606, "command_generator_ms": -1421.1289882659912, "full_turn": {"prediction_loop_ms": 1752.774953842163}, "first_agent_response": {"llm_time_to_first_token_ms": 1836.4768750034273, "llm_total_generation_ms": 2526.20745904278, "generated_by_llm": true}}, "model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "e0085521-6ea6-429e-9f3f-c979631d54ce"}}
+[T3] user: "Actually I’m a bit confused, because I just got an SMS from the courier saying the Galaxy Watch parcel was delivered today, but I don’t have it. Your system says it’s still being prepared… so where i…"
+    1  user: 'Actually I’m a bit confused, because I just got an SMS from the courier saying the Galaxy Watch parcel was delivered today, but I don’t have it. Your system says it’s still being prepared… so where is it really?'
+    2  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "e0085521-6ea6-429e-9f3f-c979631d54ce"}, "update": "[{\"op\": \"add\", \"path\": \"/1/metadata/structured_results/2\", \"value\": [{\"name\": \"get_order_details\", \"result\": \"[{'type': 'text', 'text': '{\\\\n \\\"id\\\": \\\"ORD-20260628-001\\\",\\\\n \\\"date\\\": \\\"June 28, 2026\\\",\\\\n \\\"status\\\": \\\"OPEN\\\",\\\\n \\\"devices\\\": [\\\\n {\\\\n \\\"name\\\": \\\"Samsung Galaxy Watch 7\\\",\\\\n \\\"device_status\\\": \\\"PENDING\\\",\\\\n \\\"status_detail\\\": \\\"Being prepared for shipment at distribution center\\\",\\\\n \\\"estimated_ship_date\\\": \\\"July 1, 2026\\\",\\\\n \\\"estimated_delivery\\\": \\\"July 3-5, 2026\\\",\\\\n \\\"tracking\\\": \\\"Not yet available \\u2014 tracking number assigned once shipped\\\",\\\\n \\\"shipping_method\\\": \\\"Standard Post (Swiss Post)\\\"\\\\n }\\\\n ],\\\\n \\\"shipping_address\\\": \\\"Bahnhofstrasse 42, 8001 Z\\u00fcrich\\\",\\\\n \\\"payment_method\\\": \\\"Monthly bill\\\",\\\\n \\\"order_total\\\": \\\"CHF 299.00\\\"\\\\n}', 'annotations': None, 'meta': None}]\"}]}]"}
+    3  agent_started: order_explorer
+    4  agent: 'Right now, **our order system still shows the Galaxy Watch 7 (ORD-20260628-001) as not shipped**: - **Order status:** OPEN - **Device status:** **PENDING (being prepared for shipment)** - **Tracking number:** **not yet available** (only appears once it actually ships) - **Estimate still on file:** delivery **July 3–5, 2026** So if you received an SMS saying “delivered today,” the most likely explanations are: 1) **It’s a scam/phishing SMS** (common) and **not related** to this order, since we have **no tracking** yet. 2) The courier message could be for a **different parcel** (another sender / another tracking number). 3) Less common: a **carrier mis-scan**, but we’d normally still see a tracking number once a label is created/shipped. If you paste **exactly what the SMS says** (especially any **tracking number** or link domain), I can tell you if it looks legitimate. Also: did the SMS mention **Swiss Post** specifically, and do you see any missed-delivery note or safe-drop location?'
+    5  mcp_tool: get_order_details(order_id=ORD-20260628-001, customer_id=CUST_001) → ok
+    6  action: action_agent_request_user_input
+    7  bot_turn_ended: {"event": "bot_turn_ended", "metadata": {"execution_times": {"command_processor": -924.1209030151367, "prediction_loop": 960.2780342102051, "rasa_processing_ms": 36.15713119506836}, "latency_breakdown": {"user_perceived_latency_ms": 512.0093890000135, "command_generator_ms": -924.1209030151367, "full_turn": {"prediction_loop_ms": 960.2780342102051}, "first_agent_response": {"llm_time_to_first_token_ms": 1436.1302920151502, "llm_total_generation_ms": 5063.471250003204, "generated_by_llm": true}}, "model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "e0085521-6ea6-429e-9f3f-c979631d54ce"}}
+[T4] user: "The SMS says: "SwissPost: Your parcel has been delivered. Track: https://swiss-post-delivery.info/AB12345" and it also mentions my name and Bahnhofstrasse 42. I don’t see any parcel or missed-deliver…"
+    1  user: 'The SMS says: "SwissPost: Your parcel has been delivered. Track: https://swiss-post-delivery.info/AB12345" and it also mentions my name and Bahnhofstrasse 42. I don’t see any parcel or missed-delivery note. What should I do if your system and this message don’t match?'
+    2  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "e0085521-6ea6-429e-9f3f-c979631d54ce"}, "update": "[{\"op\": \"add\", \"path\": \"/1/metadata/structured_results/3\", \"value\": [{\"name\": \"get_order_details\", \"result\": \"[{'type': 'text', 'text': '{\\\\n \\\"id\\\": \\\"ORD-20260628-001\\\",\\\\n \\\"date\\\": \\\"June 28, 2026\\\",\\\\n \\\"status\\\": \\\"OPEN\\\",\\\\n \\\"devices\\\": [\\\\n {\\\\n \\\"name\\\": \\\"Samsung Galaxy Watch 7\\\",\\\\n \\\"device_status\\\": \\\"PENDING\\\",\\\\n \\\"status_detail\\\": \\\"Being prepared for shipment at distribution center\\\",\\\\n \\\"estimated_ship_date\\\": \\\"July 1, 2026\\\",\\\\n \\\"estimated_delivery\\\": \\\"July 3-5, 2026\\\",\\\\n \\\"tracking\\\": \\\"Not yet available \\u2014 tracking number assigned once shipped\\\",\\\\n \\\"shipping_method\\\": \\\"Standard Post (Swiss Post)\\\"\\\\n }\\\\n ],\\\\n \\\"shipping_address\\\": \\\"Bahnhofstrasse 42, 8001 Z\\u00fcrich\\\",\\\\n \\\"payment_method\\\": \\\"Monthly bill\\\",\\\\n \\\"order_total\\\": \\\"CHF 299.00\\\"\\\\n}', 'annotations': None, 'meta': None}]\"}]}]"}
+    3  agent_started: order_explorer
+    4  agent: 'Our system still shows your **Galaxy Watch 7 order (ORD-20260628-001)** as **not shipped yet** (**OPEN / device PENDING**) and **no tracking number has been created** (estimated delivery still **July 3–5, 2026**). So that SMS is very unlikely to be for this order. ### About that SMS/link The URL **`swiss-post-delivery.info`** is **not an official Swiss Post domain** (Swiss Post typically uses **`post.ch`**). Scammers can also include your **name/address** (from data leaks or broad targeting), so that detail doesn’t prove it’s legitimate. ### What you should do now 1) **Do not click the link** and don’t enter any details or pay anything. 2) If you already clicked: don’t fill forms; if you entered card/bank details, **contact your bank immediately** to block/monitor. 3) **Delete the SMS** (or forward it to Swiss Post if you use their phishing reporting channel), and **block the sender**. 4) To be safe for your order: keep an eye on **our tracking once it ships**—you’ll see a real tracking'
+    5  mcp_tool: get_order_details(order_id=ORD-20260628-001, customer_id=CUST_001) → ok
+    6  action: action_agent_request_user_input
+    7  bot_turn_ended: {"event": "bot_turn_ended", "metadata": {"execution_times": {"command_processor": -3943.2220458984375, "prediction_loop": 4575.968980789185, "rasa_processing_ms": 632.7469348907471}, "latency_breakdown": {"user_perceived_latency_ms": -1581.8328799214214, "command_generator_ms": -3943.2220458984375, "full_turn": {"prediction_loop_ms": 4575.968980789185}, "first_agent_response": {"llm_time_to_first_token_ms": 2361.389165977016, "llm_total_generation_ms": 5867.501124972478, "generated_by_llm": true}}, "model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "e0085521-6ea6-429e-9f3f-c979631d54ce"}}
+[T5] user: "So where is my Galaxy Watch really then, if you say it’s not shipped but the courier says something was delivered?"
+    1  user: 'So where is my Galaxy Watch really then, if you say it’s not shipped but the courier says something was delivered?'
+    2  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "e0085521-6ea6-429e-9f3f-c979631d54ce"}, "update": "[{\"op\": \"add\", \"path\": \"/1/metadata/structured_results/4\", \"value\": [{\"name\": \"get_order_details\", \"result\": \"[{'type': 'text', 'text': '{\\\\n \\\"id\\\": \\\"ORD-20260628-001\\\",\\\\n \\\"date\\\": \\\"June 28, 2026\\\",\\\\n \\\"status\\\": \\\"OPEN\\\",\\\\n \\\"devices\\\": [\\\\n {\\\\n \\\"name\\\": \\\"Samsung Galaxy Watch 7\\\",\\\\n \\\"device_status\\\": \\\"PENDING\\\",\\\\n \\\"status_detail\\\": \\\"Being prepared for shipment at distribution center\\\",\\\\n \\\"estimated_ship_date\\\": \\\"July 1, 2026\\\",\\\\n \\\"estimated_delivery\\\": \\\"July 3-5, 2026\\\",\\\\n \\\"tracking\\\": \\\"Not yet available \\u2014 tracking number assigned once shipped\\\",\\\\n \\\"shipping_method\\\": \\\"Standard Post (Swiss Post)\\\"\\\\n }\\\\n ],\\\\n \\\"shipping_address\\\": \\\"Bahnhofstrasse 42, 8001 Z\\u00fcrich\\\",\\\\n \\\"payment_method\\\": \\\"Monthly bill\\\",\\\\n \\\"order_total\\\": \\\"CHF 299.00\\\"\\\\n}', 'annotations': None, 'meta': None}]\"}]}]"}
+    3  agent_started: order_explorer
+    4  agent: 'Your **Galaxy Watch 7 (ORD-20260628-001)** is **still at our distribution center and has not shipped yet**. What I can see on the order right now: - **Order status:** OPEN - **Device status:** **PENDING — being prepared for shipment** - **Tracking:** **not yet available** (none has been generated/assigned) - **Estimated ship date:** **July 1, 2026** - **Estimated delivery:** **July 3–5, 2026** - **Ship-to:** Bahnhofstrasse 42, 8001 Zürich So the “delivered” SMS is almost certainly **not for this order**—especially since it points to **`swiss-post-delivery.info`** (not an official Swiss Post domain) and we have **no tracking label** created in our system yet. What to do now: 1) **Don’t open the link** / don’t enter any details. 2) If you clicked and entered payment/login info, **contact your bank/provider immediately**. 3) If you want, paste the **sender number** and any other text from the SMS and I can sanity-check it. Do you'
+    5  mcp_tool: get_order_details(customer_id=CUST_001, order_id=ORD-20260628-001) → ok
+    6  action: action_agent_request_user_input
+    7  bot_turn_ended: {"event": "bot_turn_ended", "metadata": {"execution_times": {"command_processor": 1199.7840404510498, "prediction_loop": 63.46487998962402, "rasa_processing_ms": 1263.2489204406738}, "latency_breakdown": {"user_perceived_latency_ms": 2578.3431654563174, "command_generator_ms": 1199.7840404510498, "full_turn": {"prediction_loop_ms": 63.46487998962402}, "first_agent_response": {"llm_time_to_first_token_ms": 1378.5591250052676, "llm_total_generation_ms": 3916.8847919791006, "generated_by_llm": true}}, "model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "e0085521-6ea6-429e-9f3f-c979631d54ce"}}
+[T6] user: "I get that the SMS is probably fake, but I still need a clear answer: what should I do next if your system keeps saying “not shipped” and some courier message says “delivered”?"
+    1  user: 'I get that the SMS is probably fake, but I still need a clear answer: what should I do next if your system keeps saying “not shipped” and some courier message says “delivered”?'
+    2  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "e0085521-6ea6-429e-9f3f-c979631d54ce"}, "update": "[{\"op\": \"add\", \"path\": \"/1/metadata/structured_results/5\", \"value\": [{\"name\": \"get_order_details\", \"result\": \"[{'type': 'text', 'text': '{\\\\n \\\"id\\\": \\\"ORD-20260628-001\\\",\\\\n \\\"date\\\": \\\"June 28, 2026\\\",\\\\n \\\"status\\\": \\\"OPEN\\\",\\\\n \\\"devices\\\": [\\\\n {\\\\n \\\"name\\\": \\\"Samsung Galaxy Watch 7\\\",\\\\n \\\"device_status\\\": \\\"PENDING\\\",\\\\n \\\"status_detail\\\": \\\"Being prepared for shipment at distribution center\\\",\\\\n \\\"estimated_ship_date\\\": \\\"July 1, 2026\\\",\\\\n \\\"estimated_delivery\\\": \\\"July 3-5, 2026\\\",\\\\n \\\"tracking\\\": \\\"Not yet available \\u2014 tracking number assigned once shipped\\\",\\\\n \\\"shipping_method\\\": \\\"Standard Post (Swiss Post)\\\"\\\\n }\\\\n ],\\\\n \\\"shipping_address\\\": \\\"Bahnhofstrasse 42, 8001 Z\\u00fcrich\\\",\\\\n \\\"payment_method\\\": \\\"Monthly bill\\\",\\\\n \\\"order_total\\\": \\\"CHF 299.00\\\"\\\\n}', 'annotations': None, 'meta': None}]\"}]}]"}
+    3  agent_started: order_explorer
+    4  agent: 'Next steps when **our system says “not shipped”** but you get a **“delivered” courier SMS**: 1) **Treat the SMS as unrelated to this order and don’t use the link.** For **ORD-20260628-001**, I still see: **OPEN / device PENDING**, **no tracking yet**, **estimated ship July 1**, **delivery July 3–5**. 2) **Verify only through official channels (not the SMS):** - Wait for our system to generate a **real tracking number** (it will appear once it ships). - If you have the Swiss Post app/account, only trust shipments that appear there—avoid clicking SMS links. 3) **If you clicked the link or entered any info:** - Change any passwords you entered immediately. - If you entered card/banking details, **contact your bank right away** to block/monitor. 4) **If the order still shows “no tracking” after July 1:** Tell me and I can re-check the order status again; at that point we’d also escalate to the shipping team to confirm whether a label/tracking was created but not syncing. If you want'
+    5  mcp_tool: get_order_details(customer_id=CUST_001, order_id=ORD-20260628-001) → ok
+    6  action: action_agent_request_user_input
+    7  bot_turn_ended: {"event": "bot_turn_ended", "metadata": {"execution_times": {"command_processor": 1104.4979095458984, "prediction_loop": 2413.7039184570312, "rasa_processing_ms": 3518.2018280029297}, "latency_breakdown": {"user_perceived_latency_ms": 2681.372993567493, "command_generator_ms": 1104.4979095458984, "full_turn": {"prediction_loop_ms": 2413.7039184570312}, "first_agent_response": {"llm_time_to_first_token_ms": 1576.8750840215944, "llm_total_generation_ms": 5066.955417045392, "generated_by_llm": true}}, "model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "e0085521-6ea6-429e-9f3f-c979631d54ce"}}
+[T7] user: "Ok, please go ahead and re-check the order and escalate to shipping so we’re sure what’s going on and what I should expect next."
+    1  user: 'Ok, please go ahead and re-check the order and escalate to shipping so we’re sure what’s going on and what I should expect next.'
+    2  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "e0085521-6ea6-429e-9f3f-c979631d54ce"}, "update": "[{\"op\": \"add\", \"path\": \"/1/metadata/structured_results/6\", \"value\": [{\"name\": \"get_order_details\", \"result\": \"[{'type': 'text', 'text': '{\\\\n \\\"id\\\": \\\"ORD-20260628-001\\\",\\\\n \\\"date\\\": \\\"June 28, 2026\\\",\\\\n \\\"status\\\": \\\"OPEN\\\",\\\\n \\\"devices\\\": [\\\\n {\\\\n \\\"name\\\": \\\"Samsung Galaxy Watch 7\\\",\\\\n \\\"device_status\\\": \\\"PENDING\\\",\\\\n \\\"status_detail\\\": \\\"Being prepared for shipment at distribution center\\\",\\\\n \\\"estimated_ship_date\\\": \\\"July 1, 2026\\\",\\\\n \\\"estimated_delivery\\\": \\\"July 3-5, 2026\\\",\\\\n \\\"tracking\\\": \\\"Not yet available \\u2014 tracking number assigned once shipped\\\",\\\\n \\\"shipping_method\\\": \\\"Standard Post (Swiss Post)\\\"\\\\n }\\\\n ],\\\\n \\\"shipping_address\\\": \\\"Bahnhofstrasse 42, 8001 Z\\u00fcrich\\\",\\\\n \\\"payment_method\\\": \\\"Monthly bill\\\",\\\\n \\\"order_total\\\": \\\"CHF 299.00\\\"\\\\n}', 'annotations': None, 'meta': None}]\"}]}]"}
+    3  agent_started: order_explorer
+    4  agent: 'I re-checked **ORD-20260628-001** and it **still has not shipped**: - **Order status:** OPEN - **Item:** Samsung Galaxy Watch 7 — **PENDING** (“being prepared for shipment at distribution center”) - **Tracking:** **Not yet available** (none has been created/assigned) - **Est. ship date:** **July 1, 2026** - **Est. delivery:** **July 3–5, 2026** - **Ship to:** Bahnhofstrasse 42, 8001 Zürich ### Escalation to Shipping I can’t directly open an internal shipping escalation ticket from here, but the right escalation to request is: **“Warehouse/shipping sync check: confirm whether a shipping label was created for ORD-20260628-001 and whether any tracking exists that hasn’t synced to the order.”** ### What to expect next - If it truly hasn’t shipped, you should see **tracking appear after it leaves the distribution center** (often the same day it ships). - If a label was created but not synced, shipping support can **surface the tracking number** and confirm the real carrier status. If you tell me **'
+    5  mcp_tool: get_order_details(customer_id=CUST_001, order_id=ORD-20260628-001) → ok
+    6  action: action_agent_request_user_input
+    7  bot_turn_ended: {"event": "bot_turn_ended", "metadata": {"execution_times": {"command_processor": 58.8531494140625, "prediction_loop": 52.68096923828125, "rasa_processing_ms": 111.53411865234375}, "latency_breakdown": {"user_perceived_latency_ms": 1220.1272324309684, "command_generator_ms": 58.8531494140625, "full_turn": {"prediction_loop_ms": 52.68096923828125}, "first_agent_response": {"llm_time_to_first_token_ms": 1161.274083016906, "llm_total_generation_ms": 4881.677875004243, "generated_by_llm": true}}, "model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "e0085521-6ea6-429e-9f3f-c979631d54ce"}}
+[T8] user: "Can you tell me exactly what I should do now to get that “warehouse/shipping sync check” started, since you can’t open it yourself?"
+    1  user: 'Can you tell me exactly what I should do now to get that “warehouse/shipping sync check” started, since you can’t open it yourself?'
+    2  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "e0085521-6ea6-429e-9f3f-c979631d54ce"}, "update": "[{\"op\": \"add\", \"path\": \"/1/metadata/structured_results/7\", \"value\": [{\"name\": \"get_order_details\", \"result\": \"[{'type': 'text', 'text': '{\\\\n \\\"id\\\": \\\"ORD-20260628-001\\\",\\\\n \\\"date\\\": \\\"June 28, 2026\\\",\\\\n \\\"status\\\": \\\"OPEN\\\",\\\\n \\\"devices\\\": [\\\\n {\\\\n \\\"name\\\": \\\"Samsung Galaxy Watch 7\\\",\\\\n \\\"device_status\\\": \\\"PENDING\\\",\\\\n \\\"status_detail\\\": \\\"Being prepared for shipment at distribution center\\\",\\\\n \\\"estimated_ship_date\\\": \\\"July 1, 2026\\\",\\\\n \\\"estimated_delivery\\\": \\\"July 3-5, 2026\\\",\\\\n \\\"tracking\\\": \\\"Not yet available \\u2014 tracking number assigned once shipped\\\",\\\\n \\\"shipping_method\\\": \\\"Standard Post (Swiss Post)\\\"\\\\n }\\\\n ],\\\\n \\\"shipping_address\\\": \\\"Bahnhofstrasse 42, 8001 Z\\u00fcrich\\\",\\\\n \\\"payment_method\\\": \\\"Monthly bill\\\",\\\\n \\\"order_total\\\": \\\"CHF 299.00\\\"\\\\n}', 'annotations': None, 'meta': None}]\"}]}]"}
+    3  agent_started: order_explorer
+    4  agent: 'To get the **“warehouse/shipping sync check”** started, do this now: 1) **Contact customer support (chat/phone/contact form) and provide:** - **Order ID:** **ORD-20260628-001** - **Item:** Samsung Galaxy Watch 7 - **Ship-to address:** Bahnhofstrasse 42, 8001 Zürich - **What you’re seeing:** Order shows **OPEN / device PENDING**, **no tracking**, **est. ship July 1, 2026** - **Also mention:** you received a “delivered” SMS with a **non-official Swiss Post link** (so support understands why you’re asking to double-check) 2) **Copy/paste this exact request text (so it’s routed correctly):** > “Please run a **warehouse/shipping sync check** for **ORD-20260628-001** to confirm whether a **shipping label** has been created and whether any **tracking number exists that hasn’t synced** to the order yet. If no label exists, please confirm the **next expected ship date**.” 3) **Ask support to confirm these outcomes explicitly:** - **Label created?** (yes'
+    5  mcp_tool: get_order_details(customer_id=CUST_001, order_id=ORD-20260628-001) → ok
+    6  action: action_agent_request_user_input
+    7  bot_turn_ended: {"event": "bot_turn_ended", "metadata": {"execution_times": {"command_processor": 1324.2218494415283, "prediction_loop": 1483.5782051086426, "rasa_processing_ms": 2807.800054550171}, "latency_breakdown": {"user_perceived_latency_ms": 2246.1070164572448, "command_generator_ms": 1324.2218494415283, "full_turn": {"prediction_loop_ms": 1483.5782051086426}, "first_agent_response": {"llm_time_to_first_token_ms": 921.8851670157164, "llm_total_generation_ms": 3948.315959016327, "generated_by_llm": true}}, "model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "e0085521-6ea6-429e-9f3f-c979631d54ce"}}
+[T9] user: "So just to be clear, my next step is to contact support separately, give them my order details, and ask them to run that exact “warehouse/shipping sync check” text you wrote, right?"
+    1  user: 'So just to be clear, my next step is to contact support separately, give them my order details, and ask them to run that exact “warehouse/shipping sync check” text you wrote, right?'
+    2  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "e0085521-6ea6-429e-9f3f-c979631d54ce"}, "update": "[{\"op\": \"add\", \"path\": \"/1/metadata/structured_results/8\", \"value\": []}]"}
+    3  agent_started: order_explorer
+    4  agent: 'Yes — exactly. Your next step is to **contact support (chat/phone/contact form)**, give them **ORD-20260628-001** + your shipping details, and ask them to run the **“warehouse/shipping sync check”** using that exact text so they can confirm: - whether a **shipping label** was created, - whether a **tracking number exists but hasn’t synced**, - and if not, the **next expected ship date**. Anything else you want me to help you word for support (short message vs. detailed)?'
+    5  action: action_agent_request_user_input
+    6  bot_turn_ended: {"event": "bot_turn_ended", "metadata": {"execution_times": {"command_processor": 1296.6809272766113, "prediction_loop": 625.9660720825195, "rasa_processing_ms": 1922.6469993591309}, "latency_breakdown": {"user_perceived_latency_ms": 2711.651177261956, "command_generator_ms": 1296.6809272766113, "full_turn": {"prediction_loop_ms": 625.9660720825195}, "first_agent_response": {"llm_time_to_first_token_ms": 1414.9702499853447, "llm_total_generation_ms": 2773.139207973145, "generated_by_llm": true}}, "model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "e0085521-6ea6-429e-9f3f-c979631d54ce"}}
+[T10] user: "No, that’s clear now, I’ll contact them with that wording. Thanks, that’s all I needed."
+    1  user: 'No, that’s clear now, I’ll contact them with that wording. Thanks, that’s all I needed.'
+    2  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "e0085521-6ea6-429e-9f3f-c979631d54ce"}, "update": "[{\"op\": \"remove\", \"path\": \"/1\"}]"}
+    3  agent_started: order_explorer
+    4  agent: 'Sounds good—glad it’s clear. If anything comes back from support (especially a tracking number or an updated ship date) and you want a second set of eyes on it, feel free to share it. Take care.'
+    5  agent_completed: order_explorer
+    6  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "e0085521-6ea6-429e-9f3f-c979631d54ce"}, "update": "[{\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"END\"}]"}
+    7  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "e0085521-6ea6-429e-9f3f-c979631d54ce"}, "update": "[{\"op\": \"remove\", \"path\": \"/0/frame_type\"}, {\"op\": \"add\", \"path\": \"/0/previous_flow_name\", \"value\": \"order status\"}, {\"op\": \"replace\", \"path\": \"/0/frame_id\", \"value\": \"6T8UV7AA\"}, {\"op\": \"replace\", \"path\": \"/0/type\", \"value\": \"pattern_completed\"}, {\"op\": \"replace\", \"path\": \"/0/flow_id\", \"value\": \"pattern_completed\"}, {\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"START\"}]"}
+    8  flow_completed: order_status
+    9  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "e0085521-6ea6-429e-9f3f-c979631d54ce"}, "update": "[{\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"pattern_completed_0_collect_continue_conversation\"}]"}
+   10  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "e0085521-6ea6-429e-9f3f-c979631d54ce"}, "update": "[{\"op\": \"add\", \"path\": \"/1\", \"value\": {\"frame_id\": \"SOFLRRGH\", \"flow_id\": \"pattern_collect_information\", \"step_id\": \"START\", \"collect\": \"continue_conversation\", \"utter\": \"utter_ask_continue_conversation\", \"collect_action\": \"action_ask_continue_conversation\", \"rejections\": [], \"type\": \"pattern_collect_information\"}}]"}
+   11  flow_started: pattern_completed
+   12  slot: continue_conversation = null
+   13  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "e0085521-6ea6-429e-9f3f-c979631d54ce"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"start\"}]"}
+   14  flow_started: pattern_collect_information
+   15  action: action_run_slot_rejections
+   16  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "e0085521-6ea6-429e-9f3f-c979631d54ce"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"pattern_collect_information_1_validate_{{context.collect}}\"}]"}
+   17  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "e0085521-6ea6-429e-9f3f-c979631d54ce"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"ask_collect\"}]"}
+   18  action: utter_ask_continue_conversation
+   19  agent: 'Can I help you with anything else?'
+   20  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "e0085521-6ea6-429e-9f3f-c979631d54ce"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"pattern_collect_information_3_{{context.collect_action}}\"}]"}
+   21  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "e0085521-6ea6-429e-9f3f-c979631d54ce"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"pattern_collect_information_4_action_listen\"}]"}
+   22  action: action_listen
+   23  bot_turn_ended: {"event": "bot_turn_ended", "metadata": {"execution_times": {"command_processor": -2838.4969234466553, "prediction_loop": 3694.9851512908936, "rasa_processing_ms": 856.4882278442383}, "latency_breakdown": {"user_perceived_latency_ms": -1645.6871734117158, "command_generator_ms": -2838.4969234466553, "full_turn": {"prediction_loop_ms": 3694.9851512908936}, "first_agent_response": {"llm_time_to_first_token_ms": 1192.8097500349395, "llm_total_generation_ms": 2297.9941249941476, "generated_by_llm": true}}, "model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "e0085521-6ea6-429e-9f3f-c979631d54ce"}}

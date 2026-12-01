@@ -1,0 +1,28 @@
+flows:
+  plan_advisory:
+    description: 'Show the user their current telecom plan details and family plan usage summary. Use when the user asks if
+      their plan is a good deal, wants to understand plan value, or asks whether a family plan saves money compared to individual
+      plans.
+
+      '
+    steps:
+    - call: get_family_lines
+      mcp_server: mock_tools
+      mapping:
+        output:
+        - slot: family_lines_data
+          value: result.content
+        input:
+        - param: customer_id
+          slot: customer_id
+    - call: get_usage_by_line
+      mcp_server: mock_tools
+      mapping:
+        output:
+        - slot: usage_by_line_data
+          value: result.content
+        input:
+        - param: customer_id
+          slot: customer_id
+    - action: utter_plan_info_summary
+    - action: utter_plan_advisory_complete

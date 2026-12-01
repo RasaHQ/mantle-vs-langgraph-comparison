@@ -1,0 +1,640 @@
+version: "3.1"
+
+actions:
+  - action_extract_sim_blocked
+
+slots:
+  # ── Shared context ────────────────────────────────────────────
+  customer_id:
+    type: text
+    initial_value: "CUST_001"
+    mappings:
+      - type: controlled
+
+  # ── Banking: Card Replace ──────────────────────────────────────
+  selected_card_id:
+    type: text
+    mappings:
+      - type: from_llm
+
+  replacement_reason:
+    type: categorical
+    values:
+      - lost
+      - stolen
+      - damaged
+      - not_received
+    mappings:
+      - type: from_llm
+
+  customer_cards_data:
+    type: any
+    mappings:
+      - type: controlled
+
+  account_eligibility_data:
+    type: any
+    mappings:
+      - type: controlled
+
+  card_eligibility_data:
+    type: any
+    mappings:
+      - type: controlled
+
+  damaged_scope_data:
+    type: any
+    mappings:
+      - type: controlled
+
+  replace_target:
+    type: categorical
+    values:
+      - customer
+      - authorized_user
+      - both
+    mappings:
+      - type: from_llm
+
+  damaged_replacement_result:
+    type: any
+    mappings:
+      - type: controlled
+
+  transactions_look_familiar:
+    type: bool
+    mappings:
+      - type: from_llm
+
+  fraud_report_result:
+    type: any
+    mappings:
+      - type: controlled
+
+  wants_card_locked:
+    type: bool
+    mappings:
+      - type: from_llm
+
+  lock_card_result:
+    type: any
+    mappings:
+      - type: controlled
+
+  wallet_status_data:
+    type: any
+    mappings:
+      - type: controlled
+
+  wallet_consent:
+    type: bool
+    mappings:
+      - type: from_llm
+
+  wallet_provider:
+    type: categorical
+    values:
+      - apple_pay
+      - google_pay
+    mappings:
+      - type: from_llm
+
+  wallet_provision_result:
+    type: any
+    mappings:
+      - type: controlled
+
+  rush_eligibility_data:
+    type: any
+    mappings:
+      - type: controlled
+
+  shipping_type:
+    type: categorical
+    values:
+      - rush
+      - standard
+    mappings:
+      - type: from_llm
+
+  confirm_replacement_order:
+    type: bool
+    mappings:
+      - type: from_llm
+
+  replacement_order_result:
+    type: any
+    mappings:
+      - type: controlled
+
+  # ── Banking: Card Advisory ────────────────────────────────────
+  current_card_name:
+    type: text
+    initial_value: "river"
+    mappings:
+      - type: controlled
+
+  # ── Banking: Account Advisory ─────────────────────────────────
+  accounts_data:
+    type: any
+    mappings:
+      - type: controlled
+
+  interest_rates_data:
+    type: any
+    mappings:
+      - type: controlled
+
+  # ── Telecom: Plan Management ───────────────────────────────────
+  change_type:
+    type: categorical
+    values:
+      - upgrade
+      - downgrade
+      - modify
+    mappings:
+      - type: from_llm
+
+  selected_plan:
+    type: text
+    mappings:
+      - type: from_llm
+
+  confirm_plan_change:
+    type: bool
+    mappings:
+      - type: from_llm
+
+  current_plan_data:
+    type: any
+    mappings:
+      - type: controlled
+
+  available_plans_data:
+    type: any
+    mappings:
+      - type: controlled
+
+  contract_status_data:
+    type: any
+    mappings:
+      - type: controlled
+
+  plan_change_result:
+    type: any
+    mappings:
+      - type: controlled
+
+  # ── Telecom: Service Troubleshooting ──────────────────────────
+  issue_description:
+    type: text
+    mappings:
+      - type: from_llm
+
+  troubleshooting_solution:
+    type: categorical
+    values:
+      - booster
+      - priority_data
+      - premium_block
+    mappings:
+      - type: from_llm
+
+  diagnostics_data:
+    type: any
+    mappings:
+      - type: controlled
+
+  fix_result:
+    type: any
+    mappings:
+      - type: controlled
+
+  # ── Telecom: SIM Management ───────────────────────────────────
+  sim_incident_reason:
+    type: categorical
+    values:
+      - lost
+      - stolen
+    mappings:
+      - type: from_llm
+
+  sim_status_data:
+    type: any
+    mappings:
+      - type: controlled
+
+  sim_block_result:
+    type: any
+    mappings:
+      - type: controlled
+
+  wants_to_block:
+    type: bool
+    mappings:
+      - type: from_llm
+
+  sim_is_blocked:
+    type: bool
+    mappings:
+      - type: controlled
+
+  device_info_data:
+    type: any
+    mappings:
+      - type: controlled
+
+  # ── Telecom: Data Usage ────────────────────────────────────────
+  data_action:
+    type: categorical
+    values:
+      - top_up
+      - upgrade
+    mappings:
+      - type: from_llm
+
+  usage_data:
+    type: any
+    mappings:
+      - type: controlled
+
+  data_action_result:
+    type: any
+    mappings:
+      - type: controlled
+
+  # ── Telecom: Billing ───────────────────────────────────────────
+  current_bill_data:
+    type: any
+    mappings:
+      - type: controlled
+
+  bill_line_items_data:
+    type: any
+    mappings:
+      - type: controlled
+
+  previous_bills_data:
+    type: any
+    mappings:
+      - type: controlled
+
+  # ── Telecom: Plan Advisory ────────────────────────────────────
+  family_lines_data:
+    type: any
+    mappings:
+      - type: controlled
+
+  usage_by_line_data:
+    type: any
+    mappings:
+      - type: controlled
+
+responses:
+  # ── Card Replace responses ─────────────────────────────────────
+  utter_account_not_eligible:
+    - text: "I'm sorry, but your account is not currently eligible for a card replacement. Please contact us for more details."
+
+  utter_account_eligible:
+    - text: "I'm sorry to hear about your card. I can help you get a replacement sorted out right away."
+
+  utter_before_card_selection:
+    - text: "Let me pull up your cards so we can get started."
+
+  utter_show_cards:
+    - text: "placeholder"
+      metadata:
+        rephrase: true
+        rephrase_prompt: |
+          Show the customer their cards so they can pick which one to replace: {{slots.customer_cards_data}}
+          List each card with its ID, type, and last four digits. Keep it brief.
+          Suggested AI Response:
+
+  utter_ask_selected_card_id:
+    - text: "Which card would you like to replace?"
+
+  utter_card_not_eligible:
+    - text: "Unfortunately, the selected card is not eligible for replacement at this time."
+
+  utter_card_eligible_confirmed:
+    - text: "Your card is eligible for replacement. Let's get that taken care of."
+
+  utter_ask_replacement_reason:
+    - text: "What's the reason for replacing your card — lost, stolen, damaged, or not received?"
+
+  utter_card_auto_locked:
+    - text: "Since your card was reported stolen, we've automatically locked it to prevent any unauthorised use."
+
+  utter_show_authorized_users:
+    - text: "placeholder"
+      metadata:
+        rephrase: true
+        rephrase_prompt: |
+          This card has authorized users: {{slots.damaged_scope_data}}
+          List each authorized user by name and relationship.
+          Then mention that we can replace the card for the customer only,
+          the authorized user, or both.
+          Suggested AI Response:
+
+  utter_ask_replace_target:
+    - text: "Should we replace the card for you, the authorized user, or both?"
+
+  utter_damaged_replacement_applied:
+    - text: "placeholder"
+      metadata:
+        rephrase: true
+        rephrase_prompt: |
+          Confirm the damaged card replacement has been applied: {{slots.damaged_replacement_result}}
+          Mention who the replacement covers. Keep it brief.
+          Suggested AI Response:
+
+  utter_ask_wants_card_locked:
+    - text: "Would you like us to lock your card to prevent any further charges?"
+
+  utter_card_locked_confirmation:
+    - text: "placeholder"
+      metadata:
+        rephrase: true
+        rephrase_prompt: |
+          Confirm the card has been locked: {{slots.lock_card_result}}
+          One sentence confirming the lock is effective immediately.
+          Suggested AI Response:
+
+  utter_ask_wallet_consent:
+    - text: "Would you like to add your replacement card to a digital wallet so you can keep making payments?"
+
+  utter_ask_wallet_provider:
+    - text: "Would you prefer Apple Pay or Google Pay?"
+
+  utter_wallet_provisioned:
+    - text: "placeholder"
+      metadata:
+        rephrase: true
+        rephrase_prompt: |
+          Confirm digital wallet provisioning: {{slots.wallet_provision_result}}
+          Mention which wallet and when it will be available.
+          Suggested AI Response:
+
+  utter_shipping_options:
+    - text: "placeholder"
+      metadata:
+        rephrase: true
+        rephrase_prompt: |
+          Present the shipping options for the replacement card: {{slots.rush_eligibility_data}}
+          Show standard delivery time and, if rush is eligible, the rush option with fee.
+          Suggested AI Response:
+
+  utter_ask_shipping_type:
+    - text: "Would you like standard or rush shipping?"
+
+  utter_ask_confirm_replacement_order:
+    - text: "Here's your order summary — replacing your {selected_card_id} card with {shipping_type} shipping. Shall I go ahead and place the order?"
+      metadata:
+        rephrase: true
+
+  utter_order_cancelled:
+    - text: "No problem — the order has been cancelled."
+
+  utter_card_replace_complete:
+    - text: "placeholder"
+      metadata:
+        rephrase: true
+        rephrase_prompt: |
+          The card replacement order has been placed: {{slots.replacement_order_result}}
+          Summarize: card type, order ID, shipping method, estimated delivery, and tracking info.
+          Suggested AI Response:
+
+  # ── Account Advisory responses ─────────────────────────────────
+  utter_account_info_summary:
+    - text: "placeholder"
+      metadata:
+        rephrase: true
+        rephrase_prompt: |
+          Present the user's accounts and interest rates:
+          Accounts: {{slots.accounts_data}}
+          Rates: {{slots.interest_rates_data}}
+          List each account with its type and current APY. Note any minimum balance requirements.
+          Suggested AI Response:
+
+  utter_account_advisory_complete:
+    - text: "placeholder"
+      metadata:
+        rephrase: true
+        rephrase_prompt: |
+          The user has seen their account rates and balances. Close warmly and offer to help with anything else.
+          Context / previous conversation:
+          {{history}}
+          Suggested AI Response:
+
+  # ── Plan Management responses ──────────────────────────────────
+  utter_current_plan_summary:
+    - text: "placeholder"
+      metadata:
+        rephrase: true
+        rephrase_prompt: |
+          Show the user their current plan: {{slots.current_plan_data}}
+          Include plan name, data allowance, price, and contract status.
+          Suggested AI Response:
+
+  utter_available_plans_summary:
+    - text: "placeholder"
+      metadata:
+        rephrase: true
+        rephrase_prompt: |
+          Show the available plan options: {{slots.available_plans_data}}
+          List each plan with name, data, features, and price. Keep it scannable.
+          Suggested AI Response:
+
+  utter_contract_status_summary:
+    - text: "placeholder"
+      metadata:
+        rephrase: true
+        rephrase_prompt: |
+          Show the contract/ETF check results: {{slots.contract_status_data}}
+          Mention months remaining and any early termination fees that apply.
+          Suggested AI Response:
+
+  utter_ask_change_type:
+    - text: "What kind of plan change are you looking for — upgrade, downgrade, or modify your add-ons?"
+
+  utter_ask_selected_plan:
+    - text: "Which plan would you like to switch to?"
+
+  utter_ask_confirm_plan_change:
+    - text: "Shall I go ahead and switch you to the {selected_plan} plan?"
+
+  utter_plan_change_complete:
+    - text: "placeholder"
+      metadata:
+        rephrase: true
+        rephrase_prompt: |
+          The plan change has been applied: {{slots.plan_change_result}}
+          Confirm the new plan and when it takes effect.
+          Suggested AI Response:
+
+  # ── Service Troubleshooting responses ──────────────────────────
+  utter_diagnostics_summary:
+    - text: "placeholder"
+      metadata:
+        rephrase: true
+        rephrase_prompt: |
+          Present the diagnostic results: {{slots.diagnostics_data}}
+          Show signal strength, speed, congestion, and the diagnosis. Then list the available
+          fixes: network booster, priority data add-on, or blocking premium SMS.
+          Suggested AI Response:
+
+  utter_ask_issue_description:
+    - text: "What service issue are you experiencing?"
+
+  utter_ask_troubleshooting_solution:
+    - text: "Which fix would you like — a network booster device, a priority data add-on, or blocking premium SMS services?"
+
+  utter_troubleshooting_complete:
+    - text: "placeholder"
+      metadata:
+        rephrase: true
+        rephrase_prompt: |
+          The troubleshooting fix has been applied: {{slots.fix_result}}
+          Confirm what was done, mention the confirmation number, and any next steps.
+          Suggested AI Response:
+
+  # ── Data Usage responses ───────────────────────────────────────
+  utter_usage_summary:
+    - text: "placeholder"
+      metadata:
+        rephrase: true
+        rephrase_prompt: |
+          Show the user's data usage breakdown: {{slots.usage_data}}
+          List usage by category, total used vs plan limit, and remaining data.
+          Suggested AI Response:
+
+  utter_ask_data_action:
+    - text: "Would you like to add a 5GB data top-up or upgrade your plan?"
+
+  utter_data_action_complete:
+    - text: "placeholder"
+      metadata:
+        rephrase: true
+        rephrase_prompt: |
+          The data action has been applied: {{slots.data_action_result}}
+          Confirm briefly with confirmation number.
+          Suggested AI Response:
+
+  # ── Billing responses ──────────────────────────────────────────
+  utter_bill_summary:
+    - text: "placeholder"
+      metadata:
+        rephrase: true
+        rephrase_prompt: |
+          Present the user's bill clearly:
+          Current bill: {{slots.current_bill_data}}
+          Line items: {{slots.bill_line_items_data}}
+          Previous bills: {{slots.previous_bills_data}}
+          Show the total, itemized charges, and comparison to previous months.
+          Flag any unusual charges.
+          Suggested AI Response:
+
+  utter_billing_complete:
+    - text: "placeholder"
+      metadata:
+        rephrase: true
+        rephrase_prompt: |
+          The user has seen their bill summary. Close warmly and let them know you can help if they have questions.
+          Context / previous conversation:
+          {{history}}
+          Suggested AI Response:
+
+  # ── Plan Advisory responses ────────────────────────────────────
+  utter_plan_info_summary:
+    - text: "placeholder"
+      metadata:
+        rephrase: true
+        rephrase_prompt: |
+          Present the user's family plan and per-line usage:
+          Family lines: {{slots.family_lines_data}}
+          Usage by line: {{slots.usage_by_line_data}}
+          Show the plan cost, each line's usage this cycle, and the total.
+          Suggested AI Response:
+
+  utter_plan_advisory_complete:
+    - text: "placeholder"
+      metadata:
+        rephrase: true
+        rephrase_prompt: |
+          The user has seen their plan and family usage information. Close warmly and offer to help with anything else.
+          Context / previous conversation:
+          {{history}}
+          Suggested AI Response:
+
+  # ── SIM Management responses ──────────────────────────────────
+  utter_ask_sim_incident_reason:
+    - text: "I'm sorry to hear that. Was your device or SIM card lost or stolen?"
+
+  utter_sim_lost_advice:
+    - text: "placeholder"
+      metadata:
+        rephrase: true
+        rephrase_prompt: |
+          The user has lost their device or SIM. Give brief, empathetic advice:
+          - Check your account under running costs for any unauthorized charges.
+          - Your phone can't be located by us, but you may be able to find it
+            via your device manufacturer (e.g. Find My iPhone, Google Find My Device).
+          - The most important step is to block the SIM to prevent misuse.
+          Keep it concise — 2-3 sentences max.
+          Suggested AI Response:
+
+  utter_sim_stolen_advice:
+    - text: "placeholder"
+      metadata:
+        rephrase: true
+        rephrase_prompt: |
+          The user's device or SIM was stolen. Give brief, empathetic advice:
+          - Report the theft to the police and provide the device's IMEI number
+            (we'll share it at the end).
+          - Check your account under running costs for any unauthorized charges.
+          - The most important step is to block the SIM to prevent misuse.
+          Keep it concise — 3-4 sentences max.
+          Suggested AI Response:
+
+  utter_sim_recommend_block:
+    - text: "To prevent misuse, I recommend blocking your SIM card right away. Let me do that for you now."
+
+  utter_ask_wants_to_block:
+    - text: "I've checked and your SIM is currently active. To prevent misuse I'd recommend blocking it. Would you like me to block it now?"
+
+  utter_sim_already_blocked:
+    - text: "I've checked and your SIM is already blocked, so there's nothing more to do there. Let's move on to your replacement."
+
+  utter_sim_not_blocked:
+    - text: "Understood, I'll leave your SIM active for now. Just let me know if you'd like me to block it."
+
+  utter_sim_blocked_confirmation:
+    - text: "placeholder"
+      metadata:
+        rephrase: true
+        rephrase_prompt: |
+          The SIM has been blocked: {{slots.sim_block_result}}
+          Confirm briefly — the SIM is blocked, no calls/texts/data are possible
+          on this line until a replacement is activated. Mention the confirmation number.
+          Suggested AI Response:
+
+  utter_device_info:
+    - text: "placeholder"
+      metadata:
+        rephrase: true
+        rephrase_prompt: |
+          Share the device information with the user: {{slots.device_info_data}}
+          Present the device name, IMEI number, and serial number, and note that
+          they should keep them for police reports or insurance claims.
+          Suggested AI Response:
+
+  # ── Card Advisory responses (sub-agent handles display) ────────
+  utter_card_advisory_complete:
+    - text: "placeholder"
+      metadata:
+        rephrase: true
+        rephrase_prompt: |
+          The user has seen their card details and rewards summary. Close warmly and offer to help with anything else.
+          Context / previous conversation:
+          {{history}}
+          Suggested AI Response:

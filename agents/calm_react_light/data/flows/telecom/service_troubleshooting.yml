@@ -1,0 +1,65 @@
+flows:
+  service_troubleshooting:
+    description: 'Troubleshoot telecom service issues including slow data speeds, poor signal, network outages, and unexpected
+      charges like premium SMS. Runs diagnostics and applies the appropriate fix. Use when the user reports any service problem,
+      technical issue, or unexpected charge on their bill.
+
+      '
+    steps:
+    - collect: issue_description
+      description: the user's description of the service problem they are experiencing
+    - call: run_diagnostics
+      mcp_server: mock_tools
+      mapping:
+        output:
+        - slot: diagnostics_data
+          value: result.content
+        input:
+        - param: customer_id
+          slot: customer_id
+    - action: utter_diagnostics_summary
+    - collect: troubleshooting_solution
+      description: the fix the user wants to apply — booster, priority_data, or premium_block
+    - id: apply_fix
+      noop: true
+      next:
+      - if: slots.troubleshooting_solution = "booster"
+        then: apply_booster
+      - if: slots.troubleshooting_solution = "priority_data"
+        then: apply_priority
+      - else: apply_block
+    - id: apply_booster
+      call: apply_network_booster
+      mcp_server: mock_tools
+      mapping:
+        output:
+        - slot: fix_result
+          value: result.content
+        input:
+        - param: customer_id
+          slot: customer_id
+      next: complete
+    - id: apply_priority
+      call: apply_priority_data
+      mcp_server: mock_tools
+      mapping:
+        output:
+        - slot: fix_result
+          value: result.content
+        input:
+        - param: customer_id
+          slot: customer_id
+      next: complete
+    - id: apply_block
+      call: block_premium_services
+      mcp_server: mock_tools
+      mapping:
+        output:
+        - slot: fix_result
+          value: result.content
+        input:
+        - param: customer_id
+          slot: customer_id
+      next: complete
+    - id: complete
+      action: utter_troubleshooting_complete

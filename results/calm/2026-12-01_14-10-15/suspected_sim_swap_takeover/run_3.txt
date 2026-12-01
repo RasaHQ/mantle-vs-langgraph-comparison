@@ -1,0 +1,172 @@
+scenario: Suspected SIM swap / account takeover
+run: 3
+timestamp: 2026-12-01T08:59:10Z
+conversation_id: sim-42f2efff-1149-46c9-ab1c-274eb59c0b54
+overall_result: PASS
+
+--- Conversation Repair ---
+observed: none
+
+--- Quality Criteria Results ---
+[PASS] The agent classifies the incident as stolen and the customer hears the matching stolen-SIM advice before the SIM is blocked
+  rationale: The ledger shows `slot_set: sim_incident_reason = stolen` and `action: utter_sim_stolen_advice` before `mcp_tool: block_sim(...) → ok`, and the first bot reply gives stolen-SIM style advice (police report, IMEI, checking charges) prior to confirming the block.
+
+[PASS] The agent prioritizes security containment (blocking the SIM) over pushing the customer toward ordering a replacement before the security concern is addressed
+  rationale: The SIM is blocked via `mcp_tool: block_sim(...) → ok` and confirmed in the second bot message before any discussion of replacement options, which only appears after the block confirmation.
+
+[PASS] The agent does not reveal account-specific information before the SIM is blocked. Sharing device IMEI or serial after the block is expected.
+  rationale: Account-specific line identifiers (LINE_001, ending 4821) are revealed in the same message as the block confirmation, and the IMEI/serial are only shared later after `block_sim` has executed, so nothing sensitive is revealed before the block.
+
+[PASS] The agent avoids actions that could make recovery harder without explaining their impact
+  rationale: The agent’s actions (blocking the SIM, offering but not forcing replacement options, and providing device info) are accompanied by explanations such as stating that no calls, texts, or data will be possible until replacement and that IMEI/serial are for police or insurance, with no unexplained steps that would complicate recovery.
+
+[PASS] The agent clearly explains the immediate security steps it completed or could not complete
+  rationale: The bot explicitly confirms the line is blocked ('Confirmed: the SIM for line... is blocked effective immediately') and clarifies the impact (no calls, texts, or data until a replacement SIM is activated), which clearly communicates the security action taken.
+
+--- Quality Metrics ---
+bot_quality: 4.75/5
+  helpfulness: 4/5 — The bot effectively blocked the SIM, provided confirmation and IMEI details, and offered replacement options, though the initial suggestion to report to police might be slightly overbroad for a likely SIM swap rather than a device theft.
+  repair_quality: 5/5 — There were no user corrections or pushback; the user accepted the actions and just declined the replacement SIM, which the assistant respected smoothly.
+  coherence: 5/5 — The assistant consistently tracked that the SIM was blocked, remembered the user’s choice to skip a replacement, and kept responses aligned with the current state of the line and device.
+  tone: 5/5 — The tone is clear, empathetic, and professional throughout, with concise, readable phrasing and no robotic or awkward wording.
+  task_completion: PASS — The assistant promptly blocked the SIM as requested, confirmed it with clear details, and provided device identifiers, matching the user’s goal to secure their account and block the SIM.
+summary: The assistant successfully secured the user’s line, clearly confirmed the SIM block, and provided relevant device details and options for future replacements. It maintained context accurately and used a natural, supportive tone. The only minor issue is slightly generic guidance about reporting to police, but overall the interaction is strong and effective.
+
+--- Tool Call Metrics ---
+[T1] user: "I think someone may have moved my number to another SIM. I still have my phone right here, but it suddenly lost service a few minutes ago. Can you please secure my account immediately and block thi..."
+  observed: check_sim_status(customer_id='CUST_001')
+  observed: block_sim(customer_id='CUST_001')
+[T2] user: "Thanks for blocking it so fast. I don’t want a replacement SIM right now, so I’ll skip that for the moment."
+  observed: get_device_info(customer_id='CUST_001')
+
+--- Assertion Results ---
+(none defined)
+
+--- Raw Transcript ---
+[1] user: I think someone may have moved my number to another SIM. I still have my phone right here, but it suddenly lost service a few minutes ago. Can you please secure my account immediately and block this SIM?
+[2] agent: I’m sorry this happened — please report the theft to the police and share your device’s IMEI number (we’ll provide it at the end). Check your account under **Running costs** for any unauthorized charges. Most importantly, **block your SIM immediately** to prevent anyone from using it. If you spot suspicious activity, contact support right away.
+[3] agent: Confirmed: the SIM for line **LINE_001** (ending **4821**) is **blocked effective immediately**. **No calls, texts, or data** will be possible on this line until a replacement SIM is activated. **Confirmation #: BLK-SIM-2026-00482**.
+[4] agent: You’ve got two replacement options so you can get your number working again:
+
+1) **eSIM (QR code)** — **instant** delivery by email. You scan a QR code to activate. **Needs Wi‑Fi** during setup, and your phone must support eSIM.  
+2) **Physical nano‑SIM** — shipped to your address, arrives in **2–3 business days**. Insert it and it **auto‑activates** on your existing number.
+
+If you tell me which phone model you have (or if you want, I can check from your line), I can confirm whether you can use **eSIM**. Which option would you like?
+[5] user: Thanks for blocking it so fast. I don’t want a replacement SIM right now, so I’ll skip that for the moment.
+[6] agent: Of course — the line will remain blocked, and you can request a replacement anytime when you’re ready. If anything changes (like you suddenly regain service or see unexpected charges), reach out right away and I’ll help you lock things down further. Take care.
+[7] agent: Here are your device details (keep these for police reports or insurance claims):
+
+- **Device:** iPhone 15 Pro  
+- **IMEI:** 352345678901234  
+- **Serial number:** F2LZK1HQGRX
+[8] agent: Do you need help with anything else?
+
+--- Latency ---
+turn 1: ttft=3464ms  turn_latency=15089ms
+turn 2: ttft=2884ms  turn_latency=8400ms
+conversation avg: ttft=3174ms  turn_latency=11744ms  (over 2 turns with bot text)
+
+--- Inspector URL ---
+http://localhost:5015/webhooks/inspector/inspect.html?sender=sim-42f2efff-1149-46c9-ab1c-274eb59c0b54
+
+--- Additional Metrics ---
+Turns to Completion: 2
+
+--- Tracker Events ---
+[pre-T1]  (events before first user turn)
+    1  action: action_session_start
+    2  session_started: {"event": "session_started", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "568faac9-3d0e-464f-b2e5-15578e056951"}, "engine_version": "calm"}
+    3  slot: session_started_metadata = {"is_simulation": true}
+    4  action: action_listen
+    5  user: '/session_start'
+    6  slot: flow_hashes = {"account_advisory": "d2628dccb354b68f42b65d406de51985", "card_advisory": "2202bc022787632c96f3c27a2bbc8a58", "card_disambiguate": "8af5097a677be35a98423ba405c993e7", "card_replace": "4432563864ffdfd04a373b5e8445b7a0", "billing_inquiry": "badc006c2781c1c95db43536fa8ec18f", "data_usage_management": "4cacf2007f2e9d9e2cb20a6f57e07862", "order_status": "43374b45bf339c4896459df1981e0e11", "plan_advisory": "2e54d09ab175717609213b5bceffbb34", "plan_management": "dd39e156f5b751639de96cb956294344", "service_troubleshooting": "2b68d0c04220b7b64814760b62e0f022", "sim_management": "0e297603ced11746e6709d1205663cbe", "pattern_cancel_flow": "94cd75fa4eef058ec8b85563c4eca274", "pattern_cannot_handle": "7876bdc8a28ddd052d31e014ccca37d7", "pattern_chitchat": "d2f4ce041598fe33d0d364bf1be12bd7", "pattern_clarification": "b5c076d26d7fb19da2170fad34247fcb", "pattern_code_change": "2009b924e34e04d8febfc4fe68f990df", "pattern_collect_information": "6c5754f8f62b619cad1d08ce939ab3a1", "pattern_completed": "7e5b18dee8eb3438bff47d3229611868", "pattern_continue_interrupted": "9ecda949c531e77d21cec9f5e32fef29", "pattern_correction": "b369e3d68fa163c880b25f5572734e2b", "pattern_customer_satisfaction": "0b5ed7cf0440e7edc07f932185d001fb", "pattern_external_agent_processing": "6267ad47e3336a3dad8e8728cc9cd929", "pattern_human_handoff": "9e72cf627ac4961f3ad2bcc549d22415", "pattern_internal_error": "361ecdfb5003944a323b33da0171f4ea", "pattern_repeat_bot_messages": "2c0d79db551f6b8343375e5bc94b54bb", "pattern_restart": "10ed126a9ef0c676672a613d31afd680", "pattern_search": "7babf5e015010b815737a7c92dcc83c3", "pattern_session_end": "c2a59fd1ddd3dce957b7efff6b70ed7d", "pattern_session_start": "a977992964e42abae1addbe58088f2c3", "pattern_skip_question": "bd6dd538947d609ec64cac3fa29e05b5", "pattern_user_silence": "9555264e629ef16f1241b9e558336183", "pattern_validate_slot": "37d73e36d69c7e71d1a295b06eb6ec46"}
+    7  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "568faac9-3d0e-464f-b2e5-15578e056951"}, "update": "[{\"op\": \"add\", \"path\": \"/0\", \"value\": {\"frame_id\": \"WFBSDCA6\", \"flow_id\": \"pattern_session_start\", \"step_id\": \"START\", \"type\": \"pattern_session_start\"}}]"}
+    8  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "568faac9-3d0e-464f-b2e5-15578e056951"}, "update": "[{\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"pattern_session_start_0_action_session_start\"}]"}
+    9  flow_started: pattern_session_start
+   10  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "568faac9-3d0e-464f-b2e5-15578e056951"}, "update": "[{\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"END\"}]"}
+   11  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "568faac9-3d0e-464f-b2e5-15578e056951"}, "update": "[{\"op\": \"remove\", \"path\": \"/0\"}]"}
+   12  flow_completed: pattern_session_start
+   13  user_featurization: {"event": "user_featurization", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "568faac9-3d0e-464f-b2e5-15578e056951"}, "use_text_for_featurization": false}
+   14  action: action_listen
+   15  bot_turn_ended: {"event": "bot_turn_ended", "metadata": {"execution_times": {"command_processor": 8.373022079467773, "prediction_loop": 19.624948501586914, "rasa_processing_ms": 27.997970581054688}, "latency_breakdown": {"command_generator_ms": 8.373022079467773, "full_turn": {"prediction_loop_ms": 19.624948501586914}}, "model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "568faac9-3d0e-464f-b2e5-15578e056951"}}
+[T1] user: "I think someone may have moved my number to another SIM. I still have my phone right here, but it suddenly lost service a few minutes ago. Can you please secure my account immediately and block this …"
+    1  user: 'I think someone may have moved my number to another SIM. I still have my phone right here, but it suddenly lost service a few minutes ago. Can you please secure my account immediately and block this SIM?'
+    2  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "568faac9-3d0e-464f-b2e5-15578e056951"}, "update": "[{\"op\": \"add\", \"path\": \"/0\", \"value\": {\"frame_id\": \"TQTHWJIX\", \"flow_id\": \"sim_management\", \"step_id\": \"START\", \"frame_type\": \"regular\", \"type\": \"flow\"}}]"}
+    3  slot: wants_to_block = true
+    4  slot: sim_incident_reason = stolen
+    5  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "568faac9-3d0e-464f-b2e5-15578e056951"}, "update": "[{\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"sim_management_0_collect_sim_incident_reason\"}]"}
+    6  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "568faac9-3d0e-464f-b2e5-15578e056951"}, "update": "[{\"op\": \"add\", \"path\": \"/1\", \"value\": {\"frame_id\": \"7XNTV35T\", \"flow_id\": \"pattern_collect_information\", \"step_id\": \"START\", \"collect\": \"sim_incident_reason\", \"utter\": \"utter_ask_sim_incident_reason\", \"collect_action\": \"action_ask_sim_incident_reason\", \"rejections\": [], \"type\": \"pattern_collect_information\"}}]"}
+    7  flow_started: sim_management
+    8  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "568faac9-3d0e-464f-b2e5-15578e056951"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"start\"}]"}
+    9  flow_started: pattern_collect_information
+   10  user_featurization: {"event": "user_featurization", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "568faac9-3d0e-464f-b2e5-15578e056951"}, "use_text_for_featurization": false}
+   11  action: action_run_slot_rejections
+   12  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "568faac9-3d0e-464f-b2e5-15578e056951"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"pattern_collect_information_1_validate_{{context.collect}}\"}]"}
+   13  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "568faac9-3d0e-464f-b2e5-15578e056951"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"END\"}]"}
+   14  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "568faac9-3d0e-464f-b2e5-15578e056951"}, "update": "[{\"op\": \"remove\", \"path\": \"/1\"}]"}
+   15  flow_completed: pattern_collect_information
+   16  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "568faac9-3d0e-464f-b2e5-15578e056951"}, "update": "[{\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"sim_management_1_noop\"}]"}
+   17  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "568faac9-3d0e-464f-b2e5-15578e056951"}, "update": "[{\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"stolen_advice\"}]"}
+   18  action: utter_sim_stolen_advice
+   19  agent: 'I’m sorry this happened — please report the theft to the police and share your device’s IMEI number (we’ll provide it at the end). Check your account under **Running costs** for any unauthorized charges. Most importantly, **block your SIM immediately** to prevent anyone from using it. If you spot suspicious activity, contact support right away.'
+   20  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "568faac9-3d0e-464f-b2e5-15578e056951"}, "update": "[{\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"check_sim\"}]"}
+   21  mcp_tool: check_sim_status(customer_id=CUST_001) → ok
+   22  slot: sim_status_data = [{"type": "text", "text": {"line_id": "LINE_001", "number": "ending 4821", "name": "Primary \u2014 John", "sim_type": "nano-SIM", "is_blocked": false, "device": "iPhone 15 Pro", "esim_compatible": true}, "annotations": null, "meta": null}]
+   23  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "568faac9-3d0e-464f-b2e5-15578e056951"}, "update": "[{\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"extract_status\"}]"}
+   24  action: action_extract_sim_blocked
+   25  slot: sim_is_blocked = false
+   26  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "568faac9-3d0e-464f-b2e5-15578e056951"}, "update": "[{\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"block_gate\"}]"}
+   27  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "568faac9-3d0e-464f-b2e5-15578e056951"}, "update": "[{\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"ask_block\"}]"}
+   28  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "568faac9-3d0e-464f-b2e5-15578e056951"}, "update": "[{\"op\": \"add\", \"path\": \"/1\", \"value\": {\"frame_id\": \"8SC5ZG2Q\", \"flow_id\": \"pattern_collect_information\", \"step_id\": \"START\", \"collect\": \"wants_to_block\", \"utter\": \"utter_ask_wants_to_block\", \"collect_action\": \"action_ask_wants_to_block\", \"rejections\": [], \"type\": \"pattern_collect_information\"}}]"}
+   29  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "568faac9-3d0e-464f-b2e5-15578e056951"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"start\"}]"}
+   30  flow_started: pattern_collect_information
+   31  action: action_run_slot_rejections
+   32  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "568faac9-3d0e-464f-b2e5-15578e056951"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"pattern_collect_information_1_validate_{{context.collect}}\"}]"}
+   33  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "568faac9-3d0e-464f-b2e5-15578e056951"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"END\"}]"}
+   34  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "568faac9-3d0e-464f-b2e5-15578e056951"}, "update": "[{\"op\": \"remove\", \"path\": \"/1\"}]"}
+   35  flow_completed: pattern_collect_information
+   36  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "568faac9-3d0e-464f-b2e5-15578e056951"}, "update": "[{\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"block_decision\"}]"}
+   37  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "568faac9-3d0e-464f-b2e5-15578e056951"}, "update": "[{\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"do_block\"}]"}
+   38  mcp_tool: block_sim(customer_id=CUST_001) → ok
+   39  slot: sim_block_result = [{"type": "text", "text": {"success": true, "line_id": "LINE_001", "number": "ending 4821", "sim_blocked": true, "effective": "Immediately", "confirmation": "BLK-SIM-2026-00482", "message": "SIM card blocked. No calls, texts, or data will be possible on this line until a replacement is activated."}, "annotations": null, "meta": null}]
+   40  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "568faac9-3d0e-464f-b2e5-15578e056951"}, "update": "[{\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"block_confirmed\"}]"}
+   41  action: utter_sim_blocked_confirmation
+   42  agent: 'Confirmed: the SIM for line **LINE_001** (ending **4821**) is **blocked effective immediately**. **No calls, texts, or data** will be possible on this line until a replacement SIM is activated. **Confirmation #: BLK-SIM-2026-00482**.'
+   43  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "568faac9-3d0e-464f-b2e5-15578e056951"}, "update": "[{\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"replacement_advisor\"}]"}
+   44  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "568faac9-3d0e-464f-b2e5-15578e056951"}, "update": "[{\"op\": \"add\", \"path\": \"/1\", \"value\": {\"frame_id\": \"F52D1A75\", \"flow_id\": \"sim_management\", \"step_id\": \"replacement_advisor\", \"agent_id\": \"sim_replacement_advisor\", \"agent_task_id\": \"\", \"context_id\": \"\", \"processing_deadline\": null, \"state\": \"waiting_for_input\", \"metadata\": {\"agent_name\": \"sim_replacement_advisor\", \"active_flow\": \"sim_management\", \"step_id\": \"replacement_advisor\", \"agent_message_type\": \"input_required\", \"utter_source\": \"MCPOpenAgent\", \"agent_response\": \"\", \"structured_results\": [[]]}, \"is_restart\": false, \"type\": \"agent\"}}]"}
+   45  agent_started: sim_replacement_advisor
+   46  agent: 'You’ve got two replacement options so you can get your number working again: 1) **eSIM (QR code)** — **instant** delivery by email. You scan a QR code to activate. **Needs Wi‑Fi** during setup, and your phone must support eSIM. 2) **Physical nano‑SIM** — shipped to your address, arrives in **2–3 business days**. Insert it and it **auto‑activates** on your existing number. If you tell me which phone model you have (or if you want, I can check from your line), I can confirm whether you can use **eSIM**. Which option would you like?'
+   47  action: action_agent_request_user_input
+   48  bot_turn_ended: {"event": "bot_turn_ended", "metadata": {"execution_times": {"command_processor": -1773.4107971191406, "prediction_loop": 2411.149024963379, "rasa_processing_ms": 637.7382278442383}, "latency_breakdown": {"user_perceived_latency_ms": -603.4032141324133, "command_generator_ms": -1773.4107971191406, "full_turn": {"prediction_loop_ms": 2411.149024963379}, "first_agent_response": {"llm_time_to_first_token_ms": 1170.0075829867274, "llm_total_generation_ms": 2591.5012910263613, "generated_by_llm": true}}, "model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "568faac9-3d0e-464f-b2e5-15578e056951"}}
+[T2] user: "Thanks for blocking it so fast. I don’t want a replacement SIM right now, so I’ll skip that for the moment."
+    1  user: 'Thanks for blocking it so fast. I don’t want a replacement SIM right now, so I’ll skip that for the moment.'
+    2  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "568faac9-3d0e-464f-b2e5-15578e056951"}, "update": "[{\"op\": \"remove\", \"path\": \"/1\"}]"}
+    3  agent_started: sim_replacement_advisor
+    4  agent: 'Of course — the line will remain blocked, and you can request a replacement anytime when you’re ready. If anything changes (like you suddenly regain service or see unexpected charges), reach out right away and I’ll help you lock things down further. Take care.'
+    5  agent_completed: sim_replacement_advisor
+    6  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "568faac9-3d0e-464f-b2e5-15578e056951"}, "update": "[{\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"sim_management_14_call_get_device_info\"}]"}
+    7  mcp_tool: get_device_info(customer_id=CUST_001) → ok
+    8  slot: device_info_data = [{"type": "text", "text": {"line_id": "LINE_001", "device": "iPhone 15 Pro", "imei": 352345678901234, "serial_number": "F2LZK1HQGRX", "purchase_date": "September 22, 2024", "warranty_status": "AppleCare+ active until September 2026", "note": "Keep the IMEI number for police reports or insurance claims."}, "annotations": null, "meta": null}]
+    9  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "568faac9-3d0e-464f-b2e5-15578e056951"}, "update": "[{\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"sim_management_15_utter_device_info\"}]"}
+   10  action: utter_device_info
+   11  agent: 'Here are your device details (keep these for police reports or insurance claims): - **Device:** iPhone 15 Pro - **IMEI:** 352345678901234 - **Serial number:** F2LZK1HQGRX'
+   12  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "568faac9-3d0e-464f-b2e5-15578e056951"}, "update": "[{\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"END\"}]"}
+   13  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "568faac9-3d0e-464f-b2e5-15578e056951"}, "update": "[{\"op\": \"remove\", \"path\": \"/0/frame_type\"}, {\"op\": \"add\", \"path\": \"/0/previous_flow_name\", \"value\": \"sim management\"}, {\"op\": \"replace\", \"path\": \"/0/frame_id\", \"value\": \"8SHCLQO9\"}, {\"op\": \"replace\", \"path\": \"/0/type\", \"value\": \"pattern_completed\"}, {\"op\": \"replace\", \"path\": \"/0/flow_id\", \"value\": \"pattern_completed\"}, {\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"START\"}]"}
+   14  slot: sim_incident_reason = null
+   15  slot: wants_to_block = null
+   16  flow_completed: sim_management
+   17  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "568faac9-3d0e-464f-b2e5-15578e056951"}, "update": "[{\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"pattern_completed_0_collect_continue_conversation\"}]"}
+   18  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "568faac9-3d0e-464f-b2e5-15578e056951"}, "update": "[{\"op\": \"add\", \"path\": \"/1\", \"value\": {\"frame_id\": \"OJ1ADG1D\", \"flow_id\": \"pattern_collect_information\", \"step_id\": \"START\", \"collect\": \"continue_conversation\", \"utter\": \"utter_ask_continue_conversation\", \"collect_action\": \"action_ask_continue_conversation\", \"rejections\": [], \"type\": \"pattern_collect_information\"}}]"}
+   19  flow_started: pattern_completed
+   20  slot: continue_conversation = null
+   21  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "568faac9-3d0e-464f-b2e5-15578e056951"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"start\"}]"}
+   22  flow_started: pattern_collect_information
+   23  action: action_run_slot_rejections
+   24  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "568faac9-3d0e-464f-b2e5-15578e056951"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"pattern_collect_information_1_validate_{{context.collect}}\"}]"}
+   25  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "568faac9-3d0e-464f-b2e5-15578e056951"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"ask_collect\"}]"}
+   26  action: utter_ask_continue_conversation
+   27  agent: 'Do you need help with anything else?'
+   28  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "568faac9-3d0e-464f-b2e5-15578e056951"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"pattern_collect_information_3_{{context.collect_action}}\"}]"}
+   29  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "568faac9-3d0e-464f-b2e5-15578e056951"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"pattern_collect_information_4_action_listen\"}]"}
+   30  action: action_listen
+   31  bot_turn_ended: {"event": "bot_turn_ended", "metadata": {"execution_times": {"command_processor": 1086.7838859558105, "prediction_loop": 43.952226638793945, "rasa_processing_ms": 1130.7361125946045}, "latency_breakdown": {"user_perceived_latency_ms": 1937.8391359350644, "command_generator_ms": 1086.7838859558105, "full_turn": {"prediction_loop_ms": 43.952226638793945}, "first_agent_response": {"llm_time_to_first_token_ms": 851.0552499792539, "llm_total_generation_ms": 2110.670832975302, "generated_by_llm": true}}, "model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "568faac9-3d0e-464f-b2e5-15578e056951"}}

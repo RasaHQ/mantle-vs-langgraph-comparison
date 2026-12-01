@@ -1,0 +1,41 @@
+flows:
+  data_usage_management:
+    description: 'Help the user manage their data usage. Shows a breakdown of data usage by category for the current billing
+      cycle, then applies a data top-up or initiates a plan upgrade based on the user''s choice. Use when the user says their
+      data is running low or wants to understand their usage.
+
+      '
+    steps:
+    - call: get_usage_by_category
+      mcp_server: mock_tools
+      mapping:
+        output:
+        - slot: usage_data
+          value: result.content
+        input:
+        - param: customer_id
+          slot: customer_id
+    - action: utter_usage_summary
+    - collect: data_action
+      description: the action the user wants to take — top_up to add 5GB now, or upgrade to switch to a higher plan
+    - id: apply_action
+      noop: true
+      next:
+      - if: slots.data_action = "top_up"
+        then: do_top_up
+      - else: do_upgrade
+    - id: do_top_up
+      call: add_data_top_up
+      mcp_server: mock_tools
+      mapping:
+        output:
+        - slot: data_action_result
+          value: result.content
+        input:
+        - param: customer_id
+          slot: customer_id
+      next: complete
+    - id: do_upgrade
+      link: plan_management
+    - id: complete
+      action: utter_data_action_complete

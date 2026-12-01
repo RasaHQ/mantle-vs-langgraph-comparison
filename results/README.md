@@ -98,7 +98,9 @@ For all of a setup's runs together. Total OpenAI cost adds the simulated custome
 ## Definitions
 
 - Resolved conversation: the judge passed every criterion and every assertion
-  passed (``eval_passed`` in the conversation's JSON).
+  passed (``eval_passed`` in the conversation's JSON). With --judge-only: the
+  judge passed every criterion and the conversation had no error; assertions
+  are ignored.
 - Cost: ``engine_tokens.cost``, the agent's own LLM spend for one conversation.
   The simulated user and the judge are not included.
 - Reliably resolved scenario: a scenario resolved in every one of its runs.

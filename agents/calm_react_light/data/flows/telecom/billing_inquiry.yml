@@ -1,0 +1,37 @@
+flows:
+  billing_inquiry:
+    description: 'View the user''s current bill and recent charges. Shows the current bill total with a line-item breakdown
+      and compares to previous months. Use when the user has questions about their bill, thinks they were overcharged, or
+      sees a charge they don''t recognize.
+
+      '
+    steps:
+    - call: get_current_bill
+      mcp_server: mock_tools
+      mapping:
+        output:
+        - slot: current_bill_data
+          value: result.content
+        input:
+        - param: customer_id
+          slot: customer_id
+    - call: get_bill_line_items
+      mcp_server: mock_tools
+      mapping:
+        output:
+        - slot: bill_line_items_data
+          value: result.content
+        input:
+        - param: customer_id
+          slot: customer_id
+    - call: get_previous_bills
+      mcp_server: mock_tools
+      mapping:
+        output:
+        - slot: previous_bills_data
+          value: result.content
+        input:
+        - param: customer_id
+          slot: customer_id
+    - action: utter_bill_summary
+    - action: utter_billing_complete

@@ -1,0 +1,109 @@
+flows:
+  sim_management:
+    description: >
+      Handle a lost or stolen SIM card or mobile device. Blocks the SIM to
+      prevent misuse, then hands off to a sub-agent for replacement options
+      exploration and device info.
+      Use when the user says their phone or SIM was lost or stolen, or when
+      they want to block or replace their SIM.
+    steps:
+      # ── 1. Collect reason ──────────────────────────────────────
+      - collect: sim_incident_reason
+        description: >
+          Why the user needs help — lost or stolen.
+          Set to "lost" if they lost their device or SIM.
+          Set to "stolen" if their device or SIM was stolen.
+
+      # ── 2. Show relevant advice ───────────────────────────────
+      - noop: true
+        next:
+          - if: slots.sim_incident_reason = "stolen"
+            then: stolen_advice
+          - else: lost_advice
+
+      - id: lost_advice
+        action: utter_sim_lost_advice
+        next: check_sim
+
+      - id: stolen_advice
+        action: utter_sim_stolen_advice
+        next: check_sim
+
+      # ── 3. Check SIM status ────────────────────────────────────
+      - id: check_sim
+        call: check_sim_status
+        mcp_server: mock_tools
+        mapping:
+          input:
+            - param: customer_id
+              slot: customer_id
+          output:
+            - slot: sim_status_data
+              value: result.content
+        next: extract_status
+
+      # ── 4. Extract the blocked flag, tell the customer, ask consent if active ──
+      - id: extract_status
+        action: action_extract_sim_blocked
+        next: block_gate
+
+      - id: block_gate
+        noop: true
+        next:
+          - if: slots.sim_is_blocked
+            then: already_blocked
+          - else: ask_block
+
+      - id: already_blocked
+        action: utter_sim_already_blocked
+        next: replacement_advisor
+
+      - id: ask_block
+        collect: wants_to_block
+        description: >
+          Whether the customer wants us to block the SIM now.
+          true if they agree to block, false if they decline.
+        next: block_decision
+
+      - id: block_decision
+        noop: true
+        next:
+          - if: not slots.wants_to_block
+            then: block_declined
+          - else: do_block
+
+      - id: do_block
+        call: block_sim
+        mcp_server: mock_tools
+        mapping:
+          input:
+            - param: customer_id
+              slot: customer_id
+          output:
+            - slot: sim_block_result
+              value: result.content
+        next: block_confirmed
+
+      - id: block_confirmed
+        action: utter_sim_blocked_confirmation
+        next: replacement_advisor
+
+      - id: block_declined
+        action: utter_sim_not_blocked
+        next: replacement_advisor
+
+      # ── 5. Sub-agent for replacement exploration ──────────────
+      - id: replacement_advisor
+        call: sim_replacement_advisor
+
+      # ── 6. Show device info for insurance/police ──────────────
+      - call: get_device_info
+        mcp_server: mock_tools
+        mapping:
+          input:
+            - param: customer_id
+              slot: customer_id
+          output:
+            - slot: device_info_data
+              value: result.content
+      - action: utter_device_info

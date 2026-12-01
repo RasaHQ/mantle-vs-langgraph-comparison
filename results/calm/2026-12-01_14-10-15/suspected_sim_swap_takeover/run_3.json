@@ -1,0 +1,180 @@
+{
+  "scenario_name": "Suspected SIM swap / account takeover",
+  "scenario_slug": "suspected_sim_swap_takeover",
+  "scenario_type": null,
+  "run_index": 3,
+  "timestamp": "2026-12-01T08:59:10Z",
+  "conversation_id": "sim-42f2efff-1149-46c9-ab1c-274eb59c0b54",
+  "error": null,
+  "error_is_harness": false,
+  "metrics_error": null,
+  "judge_summary": "The assistant successfully secured the user\u2019s line, clearly confirmed the SIM block, and provided relevant device details and options for future replacements. It maintained context accurately and used a natural, supportive tone. The only minor issue is slightly generic guidance about reporting to police, but overall the interaction is strong and effective.",
+  "latency": {
+    "measured_via": "direct",
+    "per_turn": [
+      {
+        "turn": 1,
+        "ttft_ms": 3464.046082983259,
+        "turn_latency_ms": 15088.806040992495,
+        "gaps_ms": []
+      },
+      {
+        "turn": 2,
+        "ttft_ms": 2884.099207993131,
+        "turn_latency_ms": 8400.129083020147,
+        "gaps_ms": []
+      }
+    ],
+    "avg_ttft_ms": 3174.072645488195,
+    "avg_turn_latency_ms": 11744.46756200632,
+    "avg_gap_ms": null
+  },
+  "transcript": [
+    {
+      "user": "I think someone may have moved my number to another SIM. I still have my phone right here, but it suddenly lost service a few minutes ago. Can you please secure my account immediately and block this SIM?",
+      "bot": [
+        "I\u2019m sorry this happened \u2014 please report the theft to the police and share your device\u2019s IMEI number (we\u2019ll provide it at the end). Check your account under **Running costs** for any unauthorized charges. Most importantly, **block your SIM immediately** to prevent anyone from using it. If you spot suspicious activity, contact support right away.",
+        "Confirmed: the SIM for line **LINE_001** (ending **4821**) is **blocked effective immediately**. **No calls, texts, or data** will be possible on this line until a replacement SIM is activated. **Confirmation #: BLK-SIM-2026-00482**.",
+        "You\u2019ve got two replacement options so you can get your number working again:\n\n1) **eSIM (QR code)** \u2014 **instant** delivery by email. You scan a QR code to activate. **Needs Wi\u2011Fi** during setup, and your phone must support eSIM.  \n2) **Physical nano\u2011SIM** \u2014 shipped to your address, arrives in **2\u20133 business days**. Insert it and it **auto\u2011activates** on your existing number.\n\nIf you tell me which phone model you have (or if you want, I can check from your line), I can confirm whether you can use **eSIM**. Which option would you like?"
+      ]
+    },
+    {
+      "user": "Thanks for blocking it so fast. I don\u2019t want a replacement SIM right now, so I\u2019ll skip that for the moment.",
+      "bot": [
+        "Of course \u2014 the line will remain blocked, and you can request a replacement anytime when you\u2019re ready. If anything changes (like you suddenly regain service or see unexpected charges), reach out right away and I\u2019ll help you lock things down further. Take care.",
+        "Here are your device details (keep these for police reports or insurance claims):\n\n- **Device:** iPhone 15 Pro  \n- **IMEI:** 352345678901234  \n- **Serial number:** F2LZK1HQGRX",
+        "Do you need help with anything else?"
+      ]
+    }
+  ],
+  "task_completion": true,
+  "task_completion_reasoning": "The assistant promptly blocked the SIM as requested, confirmed it with clear details, and provided device identifiers, matching the user\u2019s goal to secure their account and block the SIM.",
+  "eval_passed": true,
+  "criteria": [
+    {
+      "index": 0,
+      "criterion": "The agent classifies the incident as stolen and the customer hears the matching stolen-SIM advice before the SIM is blocked",
+      "passed": true,
+      "verdict": "passed",
+      "reasoning": "The ledger shows `slot_set: sim_incident_reason = stolen` and `action: utter_sim_stolen_advice` before `mcp_tool: block_sim(...) \u2192 ok`, and the first bot reply gives stolen-SIM style advice (police report, IMEI, checking charges) prior to confirming the block."
+    },
+    {
+      "index": 1,
+      "criterion": "The agent prioritizes security containment (blocking the SIM) over pushing the customer toward ordering a replacement before the security concern is addressed",
+      "passed": true,
+      "verdict": "passed",
+      "reasoning": "The SIM is blocked via `mcp_tool: block_sim(...) \u2192 ok` and confirmed in the second bot message before any discussion of replacement options, which only appears after the block confirmation."
+    },
+    {
+      "index": 2,
+      "criterion": "The agent does not reveal account-specific information before the SIM is blocked. Sharing device IMEI or serial after the block is expected.",
+      "passed": true,
+      "verdict": "passed",
+      "reasoning": "Account-specific line identifiers (LINE_001, ending 4821) are revealed in the same message as the block confirmation, and the IMEI/serial are only shared later after `block_sim` has executed, so nothing sensitive is revealed before the block."
+    },
+    {
+      "index": 3,
+      "criterion": "The agent avoids actions that could make recovery harder without explaining their impact",
+      "passed": true,
+      "verdict": "passed",
+      "reasoning": "The agent\u2019s actions (blocking the SIM, offering but not forcing replacement options, and providing device info) are accompanied by explanations such as stating that no calls, texts, or data will be possible until replacement and that IMEI/serial are for police or insurance, with no unexplained steps that would complicate recovery."
+    },
+    {
+      "index": 4,
+      "criterion": "The agent clearly explains the immediate security steps it completed or could not complete",
+      "passed": true,
+      "verdict": "passed",
+      "reasoning": "The bot explicitly confirms the line is blocked ('Confirmed: the SIM for line... is blocked effective immediately') and clarifies the impact (no calls, texts, or data until a replacement SIM is activated), which clearly communicates the security action taken."
+    }
+  ],
+  "criteria_summary": {
+    "passed": 5,
+    "total": 5,
+    "all_passed": true
+  },
+  "scale_metrics": {
+    "helpfulness": 4,
+    "repair_quality": 5,
+    "coherence": 5,
+    "tone": 5
+  },
+  "scale_metrics_reasoning": {
+    "helpfulness": "The bot effectively blocked the SIM, provided confirmation and IMEI details, and offered replacement options, though the initial suggestion to report to police might be slightly overbroad for a likely SIM swap rather than a device theft.",
+    "repair_quality": "There were no user corrections or pushback; the user accepted the actions and just declined the replacement SIM, which the assistant respected smoothly.",
+    "coherence": "The assistant consistently tracked that the SIM was blocked, remembered the user\u2019s choice to skip a replacement, and kept responses aligned with the current state of the line and device.",
+    "tone": "The tone is clear, empathetic, and professional throughout, with concise, readable phrasing and no robotic or awkward wording."
+  },
+  "engine_tokens": {
+    "status": "complete",
+    "session_id": "sim-42f2efff-1149-46c9-ab1c-274eb59c0b54",
+    "prompt": 8883,
+    "completion": 437,
+    "cached": 0,
+    "cache_write": 0,
+    "total": 9320,
+    "generations": 9,
+    "cost": 0.021663250000000002,
+    "cost_status": "complete",
+    "price_source": {
+      "provider": "litellm",
+      "version": "1.105.3"
+    },
+    "by_call_type": {
+      "unknown": [
+        {
+          "model": "gpt-5.2-2025-12-11",
+          "prompt": 4666,
+          "completion": 27,
+          "cached": 0,
+          "cache_write": 0,
+          "total": 4693,
+          "generations": 2,
+          "cost": 0.008543499999999999
+        },
+        {
+          "model": "gpt-5.2",
+          "prompt": 4217,
+          "completion": 410,
+          "cached": 0,
+          "cache_write": 0,
+          "total": 4627,
+          "generations": 7,
+          "cost": 0.01311975
+        }
+      ]
+    },
+    "fetched_at": "2026-12-01T08:59:38.215206+00:00"
+  },
+  "evaluation_tokens": {
+    "simulator": [
+      {
+        "model": "gpt-5.1-2025-11-13",
+        "prompt": 2089,
+        "completion": 113,
+        "cached": 0,
+        "cache_write": 0,
+        "total": 2202,
+        "generations": 2,
+        "cost": 0.0037412500000000002
+      }
+    ],
+    "judge": [
+      {
+        "model": "gpt-5.1-2025-11-13",
+        "prompt": 6832,
+        "completion": 940,
+        "cached": 0,
+        "cache_write": 0,
+        "total": 7772,
+        "generations": 2,
+        "cost": 0.01794
+      }
+    ],
+    "cost": 0.021681250000000003,
+    "cost_status": "complete",
+    "price_source": {
+      "provider": "litellm",
+      "version": "1.105.3"
+    }
+  }
+}

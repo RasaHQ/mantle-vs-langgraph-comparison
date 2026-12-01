@@ -1,0 +1,56 @@
+flows:
+  plan_management:
+    description: 'Help the user upgrade, downgrade, or modify their telecom plan. Reviews the current plan, shows available
+      options, confirms the selection, and applies the change. Use when the user wants to change their plan or add/remove
+      features.
+
+      '
+    steps:
+    - call: get_current_plan
+      mcp_server: mock_tools
+      mapping:
+        output:
+        - slot: current_plan_data
+          value: result.content
+        input:
+        - param: customer_id
+          slot: customer_id
+    - action: utter_current_plan_summary
+    - collect: change_type
+      description: what kind of plan change the user wants — upgrade, downgrade, or modify
+    - call: get_available_plans
+      mcp_server: mock_tools
+      mapping:
+        output:
+        - slot: available_plans_data
+          value: result.content
+        input:
+        - param: customer_id
+          slot: customer_id
+    - action: utter_available_plans_summary
+    - collect: selected_plan
+      description: the name of the plan the user wants to switch to
+    - call: check_contract_status
+      mcp_server: mock_tools
+      mapping:
+        output:
+        - slot: contract_status_data
+          value: result.content
+        input:
+        - param: customer_id
+          slot: customer_id
+    - action: utter_contract_status_summary
+    - collect: confirm_plan_change
+      description: whether the user confirms they want to apply the plan change (true or false)
+    - call: apply_plan_change
+      mcp_server: mock_tools
+      mapping:
+        input:
+        - param: customer_id
+          slot: customer_id
+        - param: plan_id
+          slot: selected_plan
+        output:
+        - slot: plan_change_result
+          value: result.content
+    - action: utter_plan_change_complete

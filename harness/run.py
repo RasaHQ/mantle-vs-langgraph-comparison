@@ -47,7 +47,8 @@ LOGS_DIR = REPO / "logs"
 LANGGRAPH_PYTHON = REPO / ".venv-langgraph" / "bin" / "python"
 
 MCP_PORT = 8001
-MANTLE_PORT = 5005
+# Port for `rasa run` (Mantle and CALM). Override with RASA_PORT if 5005 is taken.
+MANTLE_PORT = int(os.environ.get("RASA_PORT", "5005"))
 LANGGRAPH_PORT = 5007
 
 
@@ -60,10 +61,14 @@ class Setup:
     turn_timeout_s: float  # harness wait for the agent's reply to one user turn
     run_timeout_s: float  # harness limit for one whole conversation
     parallelism: int  # conversations in flight at once
+    judge_only: bool = False  # score on judge criteria only (the assertions use Mantle names)
 
 
 SETUPS = {
     "mantle": Setup("mantle", "mantle_combined", None, None, 30, 600, 15),
+    # CALM calls the shared MCP server on every tool call, and rasa gives up on a
+    # server ping after 3s. At 15 in parallel the pings time out; 5 is clean.
+    "calm": Setup("calm", "calm_react_light", None, None, 30, 600, 5, judge_only=True),
     "lg": Setup("lg", "langgraph_native", "none", 30, 30, 600, 15),
     # Reasoning makes turns slow. Limits are raised so no run fails on a timeout.
     "lg-high": Setup("lg-high", "langgraph_native", "high", 300, 300, 3600, 15),
@@ -169,13 +174,18 @@ def start_mcp(log_dir: Path) -> subprocess.Popen:
     return proc
 
 
+def is_rasa(setup: Setup) -> bool:
+    """True for agents served by `rasa run` (Mantle and CALM)."""
+    return setup.engine != "langgraph_native"
+
+
 def start_mantle(project: Path, log_dir: Path) -> subprocess.Popen:
     # MANTLE_RASA_BIN runs the agent on another rasa-pro build (e.g. an engine
     # branch) while the harness, simulated customer, and judge stay on this one.
     rasa = os.environ.get("MANTLE_RASA_BIN") or str(Path(sys.executable).parent / "rasa")
     for cache in (REPO / ".rasa", project / ".rasa"):
         shutil.rmtree(cache, ignore_errors=True)
-    log("training mantle_combined ...")
+    log(f"training {project.name} ...")
     with open(log_dir / "train.log", "w", encoding="utf-8") as handle:
         subprocess.run(
             [rasa, "train", "--debug"], cwd=project, check=True, stdout=handle, stderr=subprocess.STDOUT
@@ -232,14 +242,26 @@ def scenario_paths(only: Optional[list[str]] = None) -> list[Path]:
     return paths
 
 
-def stage(project: Path, only: Optional[list[str]]) -> None:
-    """Put the conftest and scenarios where the rasa-pro harness looks for them."""
+def stage(project: Path, only: Optional[list[str]], judge_only: bool = False) -> None:
+    """Put the conftest and scenarios where the rasa-pro harness looks for them.
+
+    judge_only drops the rule-based assertions, which name Mantle skills, memory
+    and tools, so an agent with other names is scored on the judge criteria alone.
+    """
     eval_dir = project / "eval"
     shutil.rmtree(eval_dir, ignore_errors=True)
     (eval_dir / "scenarios").mkdir(parents=True)
     shutil.copy2(CONFTEST, eval_dir / "conftest.yml")
     for path in scenario_paths(only):
-        shutil.copy2(path, eval_dir / "scenarios" / path.name)
+        target = eval_dir / "scenarios" / path.name
+        if judge_only:
+            import yaml
+
+            data = yaml.safe_load(path.read_text(encoding="utf-8"))
+            data["scenario"]["goals"].pop("assertions", None)
+            target.write_text(yaml.safe_dump(data, sort_keys=False, allow_unicode=True), encoding="utf-8")
+        else:
+            shutil.copy2(path, target)
 
 
 async def evaluate(setup: Setup, project: Path, server_url: str, timestamp: str, runs: int) -> None:
@@ -336,7 +358,9 @@ def count_timeouts(log_dir: Path) -> dict:
     }
 
 
-def run_set(setup: Setup, runs: int, only: Optional[list[str]], results_dir: Path) -> Path:
+def run_set(
+    setup: Setup, runs: int, only: Optional[list[str]], results_dir: Path, judge_only: bool = False
+) -> Path:
     for port in (MCP_PORT, MANTLE_PORT, LANGGRAPH_PORT):
         if port_in_use(port):
             sys.exit(f"Port {port} is in use. Stop that process first.")
@@ -352,13 +376,13 @@ def run_set(setup: Setup, runs: int, only: Optional[list[str]], results_dir: Pat
     procs: list[subprocess.Popen] = []
     try:
         procs.append(start_mcp(log_dir))
-        if setup.engine == "mantle_combined":
+        if is_rasa(setup):
             procs.append(start_mantle(project, log_dir))
             server_url = f"http://localhost:{MANTLE_PORT}"
         else:
             procs.append(start_langgraph(setup, project, log_dir))
             server_url = f"http://127.0.0.1:{LANGGRAPH_PORT}"
-        stage(project, only)
+        stage(project, only, judge_only)
         route_harness_logs(log_dir / "harness.log")
         asyncio.run(evaluate(setup, project, server_url, timestamp, runs))
         shutil.copytree(project / "eval" / "results" / timestamp, out_dir, ignore=shutil.ignore_patterns(".summary.lock"))
@@ -370,13 +394,14 @@ def run_set(setup: Setup, runs: int, only: Optional[list[str]], results_dir: Pat
     info = {
         "setup": asdict(setup),
         "runs_per_scenario": runs,
+        "judge_only": judge_only,
         "started": started,
         "finished": datetime.now().isoformat(timespec="seconds"),
         "repo_commit": git_commit(),
         "rasa_pro": package_version("rasa-pro"),
         "mantle_rasa_bin": os.environ.get("MANTLE_RASA_BIN"),
-        "langgraph": package_version("langgraph", LANGGRAPH_PYTHON) if setup.engine != "mantle_combined" else None,
-        "langchain_core": package_version("langchain-core", LANGGRAPH_PYTHON) if setup.engine != "mantle_combined" else None,
+        "langgraph": package_version("langgraph", LANGGRAPH_PYTHON) if not is_rasa(setup) else None,
+        "langchain_core": package_version("langchain-core", LANGGRAPH_PYTHON) if not is_rasa(setup) else None,
         "python": platform.python_version(),
         "sim_llm_cap": SIM_LLM_CAP,
         "eval_llm_cap": EVAL_LLM_CAP,
@@ -393,6 +418,9 @@ def main() -> None:
     parser.add_argument("--sets", type=int, default=1, help="sets per setup (default 1)")
     parser.add_argument("--runs", type=int, default=3, help="runs per scenario in each set (default 3)")
     parser.add_argument("--scenario", action="append", help="run only this scenario (repeatable)")
+    parser.add_argument(
+        "--judge-only", action="store_true", help="drop the rule-based assertions and score on judge criteria only"
+    )
     parser.add_argument("--results-dir", type=Path, default=REPO / "results", help="default: results/")
     parser.add_argument(
         "--parallelism", type=int, help="override conversations in flight at once for every setup run"
@@ -408,8 +436,12 @@ def main() -> None:
             setup = SETUPS[name]
             if args.parallelism:
                 setup = replace(setup, parallelism=args.parallelism)
-            run_set(setup, args.runs, args.scenario, results_dir)
-    subprocess.run([sys.executable, str(REPO / "harness" / "compare.py"), str(results_dir)], check=True)
+            run_set(setup, args.runs, args.scenario, results_dir, args.judge_only or setup.judge_only)
+    compare = [sys.executable, str(REPO / "harness" / "compare.py"), str(results_dir)]
+    if any(not SETUPS[name].judge_only for name in args.setups) and not args.judge_only:
+        subprocess.run(compare, check=True)
+    if args.judge_only or any(SETUPS[name].judge_only for name in args.setups):
+        subprocess.run(compare + ["--judge-only"], check=True)
 
 
 if __name__ == "__main__":

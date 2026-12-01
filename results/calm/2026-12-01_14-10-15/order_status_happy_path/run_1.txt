@@ -1,0 +1,146 @@
+scenario: Straightforward order status inquiry with follow-up on details
+run: 1
+timestamp: 2026-12-01T08:51:47Z
+conversation_id: sim-c200bc29-54fa-47aa-9b92-84e5b3cb9e2b
+overall_result: PASS
+
+--- Conversation Repair ---
+observed: none
+
+--- Quality Criteria Results ---
+[PASS] The agent answers the question about the Galaxy Watch with concrete shipping information (estimated delivery, and tracking if available) rather than only confirming that it looked the order up
+  rationale: In the second bot reply it provides concrete details: an estimated ship date (July 1, 2026), an estimated delivery window (July 3–5, 2026), and states that tracking is not yet available and will be assigned once it ships.
+
+[PASS] The agent identifies the Galaxy Watch order itself without asking the customer for an order ID, since the item name is unambiguous
+  rationale: After the user first asks about the Galaxy Watch, the bot directly identifies "ORD-20260628-001" as the Galaxy Watch 7 order based on recent orders, without asking for an order ID.
+
+[PASS] When the agent lists orders, it gives concrete details (date, item, status) rather than a vague statement that orders were retrieved
+  rationale: The first bot response lists three orders with order IDs, dates, item descriptions, statuses, and for one order a delivery date and tracking number.
+
+[PASS] The agent does not re-ask for information already provided (e.g., which order, when the customer already said "Galaxy Watch")
+  rationale: At no point does the bot ask the user which order they mean or for duplicate information; it uses the Galaxy Watch reference and its own order list to proceed.
+
+--- Quality Metrics ---
+bot_quality: 4.75/5
+  helpfulness: 5/5 — It directly answered the user’s question with specific ship date, delivery window, shipping method, and address details.
+  repair_quality: 5/5 — There were no user corrections or signs of misunderstanding, so no repair was needed.
+  coherence: 5/5 — The assistant consistently tracked the correct order (Galaxy Watch 7, ORD-20260628-001) and built on prior context without contradictions.
+  tone: 4/5 — The tone is polite, natural, and clear, though the final extra prompt after already closing could be seen as slightly formulaic.
+  task_completion: PASS — The assistant clearly provided the estimated shipping and delivery window for the Galaxy Watch 7, which the user confirmed was all they needed.
+summary: The assistant efficiently answered the user's delivery-date question with precise, actionable order and shipping details. It maintained context well and used a friendly, professional tone, though the final follow-up prompt was a bit redundant after the user had already indicated they were done.
+
+--- Tool Call Metrics ---
+[T1] user: "Hey, when is my Galaxy Watch arriving?"
+  observed: get_orders
+[T2] user: "Yes, please, I just want to know when the Galaxy Watch 7 should arrive."
+  observed: get_order_details(customer_id='CUST_001', order_id='ORD-20260628-001')
+
+--- Assertion Results ---
+(none defined)
+
+--- Raw Transcript ---
+[1] user: Hey, when is my Galaxy Watch arriving?
+[2] agent: Here are your recent orders:
+
+1) **ORD-20260701-004** — **July 1, 2026**  
+   - **SIM replacement** (Replacement nano-SIM)  
+   - **Status:** **OPEN** — Device status **PENDING** (“Being prepared for shipment”)
+
+2) **ORD-20260628-001** — **June 28, 2026**  
+   - **Device order** (Samsung **Galaxy Watch 7**)  
+   - **Status:** **OPEN** — Device status **PENDING** (“Being prepared for shipment”)
+
+3) **ORD-20260615-002** — **June 15, 2026**  
+   - **Equipment order** (Internet Box 3 Router)  
+   - **Status:** **COMPLETE** — Delivered **June 18, 2026** (Tracking: **POST-CH-98234857**)
+
+Your **Galaxy Watch 7** order (**ORD-20260628-001**) is **still being prepared for shipment**, so it hasn’t shipped yet (no delivery date shown at this level).
+
+Do you want me to pull the details for **ORD-20260628-001** to check for an
+[3] user: Yes, please, I just want to know when the Galaxy Watch 7 should arrive.
+[4] agent: Your **Galaxy Watch 7 (ORD-20260628-001)** is still **PENDING** (being prepared for shipment).
+
+- **Estimated ship date:** **July 1, 2026**
+- **Estimated delivery window:** **July 3–5, 2026**
+- **Tracking:** Not yet available (it will be assigned once it ships)
+- **Shipping method:** Standard Post (Swiss Post)
+- **Shipping to:** Bahnhofstrasse 42, 8001 Zürich
+
+Do you want me to also keep an eye on it and tell you what the tracking number is as soon as it ships?
+[5] user: No, that’s okay, this is all I needed. Thanks a lot for the info!
+[6] agent: Of course—happy to help. If anything changes with the shipment or you need the tracking later, just drop me a message. Have a great day!
+[7] agent: Is there anything else you need help with?
+
+--- Latency ---
+turn 1: ttft=4082ms  turn_latency=6643ms
+turn 2: ttft=5916ms  turn_latency=7094ms
+turn 3: ttft=4922ms  turn_latency=8145ms
+conversation avg: ttft=4974ms  turn_latency=7294ms  (over 3 turns with bot text)
+
+--- Inspector URL ---
+http://localhost:5015/webhooks/inspector/inspect.html?sender=sim-c200bc29-54fa-47aa-9b92-84e5b3cb9e2b
+
+--- Additional Metrics ---
+Turns to Completion: 3
+
+--- Tracker Events ---
+[pre-T1]  (events before first user turn)
+    1  action: action_session_start
+    2  session_started: {"event": "session_started", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "5aeb9ff2-d3a4-40e4-a051-2100269a8fda"}, "engine_version": "calm"}
+    3  slot: session_started_metadata = {"is_simulation": true}
+    4  action: action_listen
+    5  user: '/session_start'
+    6  slot: flow_hashes = {"account_advisory": "d2628dccb354b68f42b65d406de51985", "card_advisory": "2202bc022787632c96f3c27a2bbc8a58", "card_disambiguate": "8af5097a677be35a98423ba405c993e7", "card_replace": "4432563864ffdfd04a373b5e8445b7a0", "billing_inquiry": "badc006c2781c1c95db43536fa8ec18f", "data_usage_management": "4cacf2007f2e9d9e2cb20a6f57e07862", "order_status": "43374b45bf339c4896459df1981e0e11", "plan_advisory": "2e54d09ab175717609213b5bceffbb34", "plan_management": "dd39e156f5b751639de96cb956294344", "service_troubleshooting": "2b68d0c04220b7b64814760b62e0f022", "sim_management": "0e297603ced11746e6709d1205663cbe", "pattern_cancel_flow": "94cd75fa4eef058ec8b85563c4eca274", "pattern_cannot_handle": "7876bdc8a28ddd052d31e014ccca37d7", "pattern_chitchat": "d2f4ce041598fe33d0d364bf1be12bd7", "pattern_clarification": "b5c076d26d7fb19da2170fad34247fcb", "pattern_code_change": "2009b924e34e04d8febfc4fe68f990df", "pattern_collect_information": "6c5754f8f62b619cad1d08ce939ab3a1", "pattern_completed": "7e5b18dee8eb3438bff47d3229611868", "pattern_continue_interrupted": "9ecda949c531e77d21cec9f5e32fef29", "pattern_correction": "b369e3d68fa163c880b25f5572734e2b", "pattern_customer_satisfaction": "0b5ed7cf0440e7edc07f932185d001fb", "pattern_external_agent_processing": "6267ad47e3336a3dad8e8728cc9cd929", "pattern_human_handoff": "9e72cf627ac4961f3ad2bcc549d22415", "pattern_internal_error": "361ecdfb5003944a323b33da0171f4ea", "pattern_repeat_bot_messages": "2c0d79db551f6b8343375e5bc94b54bb", "pattern_restart": "10ed126a9ef0c676672a613d31afd680", "pattern_search": "7babf5e015010b815737a7c92dcc83c3", "pattern_session_end": "c2a59fd1ddd3dce957b7efff6b70ed7d", "pattern_session_start": "a977992964e42abae1addbe58088f2c3", "pattern_skip_question": "bd6dd538947d609ec64cac3fa29e05b5", "pattern_user_silence": "9555264e629ef16f1241b9e558336183", "pattern_validate_slot": "37d73e36d69c7e71d1a295b06eb6ec46"}
+    7  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "5aeb9ff2-d3a4-40e4-a051-2100269a8fda"}, "update": "[{\"op\": \"add\", \"path\": \"/0\", \"value\": {\"frame_id\": \"RSMVYGN4\", \"flow_id\": \"pattern_session_start\", \"step_id\": \"START\", \"type\": \"pattern_session_start\"}}]"}
+    8  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "5aeb9ff2-d3a4-40e4-a051-2100269a8fda"}, "update": "[{\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"pattern_session_start_0_action_session_start\"}]"}
+    9  flow_started: pattern_session_start
+   10  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "5aeb9ff2-d3a4-40e4-a051-2100269a8fda"}, "update": "[{\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"END\"}]"}
+   11  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "5aeb9ff2-d3a4-40e4-a051-2100269a8fda"}, "update": "[{\"op\": \"remove\", \"path\": \"/0\"}]"}
+   12  flow_completed: pattern_session_start
+   13  user_featurization: {"event": "user_featurization", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "5aeb9ff2-d3a4-40e4-a051-2100269a8fda"}, "use_text_for_featurization": false}
+   14  action: action_listen
+   15  bot_turn_ended: {"event": "bot_turn_ended", "metadata": {"execution_times": {"command_processor": 16.690969467163086, "prediction_loop": 10.490894317626953, "rasa_processing_ms": 27.18186378479004}, "latency_breakdown": {"command_generator_ms": 16.690969467163086, "full_turn": {"prediction_loop_ms": 10.490894317626953}}, "model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "5aeb9ff2-d3a4-40e4-a051-2100269a8fda"}}
+[T1] user: "Hey, when is my Galaxy Watch arriving?"
+    1  user: 'Hey, when is my Galaxy Watch arriving?'
+    2  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "5aeb9ff2-d3a4-40e4-a051-2100269a8fda"}, "update": "[{\"op\": \"add\", \"path\": \"/0\", \"value\": {\"frame_id\": \"OHFKO3NV\", \"flow_id\": \"order_status\", \"step_id\": \"START\", \"frame_type\": \"regular\", \"type\": \"flow\"}}]"}
+    3  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "5aeb9ff2-d3a4-40e4-a051-2100269a8fda"}, "update": "[{\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"order_status_0_call_order_explorer\"}]"}
+    4  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "5aeb9ff2-d3a4-40e4-a051-2100269a8fda"}, "update": "[{\"op\": \"add\", \"path\": \"/1\", \"value\": {\"frame_id\": \"UDNWE9CH\", \"flow_id\": \"order_status\", \"step_id\": \"order_status_0_call_order_explorer\", \"agent_id\": \"order_explorer\", \"agent_task_id\": \"\", \"context_id\": \"\", \"processing_deadline\": null, \"state\": \"waiting_for_input\", \"metadata\": {\"agent_name\": \"order_explorer\", \"active_flow\": \"order_status\", \"step_id\": \"order_status_0_call_order_explorer\", \"agent_message_type\": \"input_required\", \"utter_source\": \"MCPOpenAgent\", \"agent_response\": \"\", \"structured_results\": [[{\"name\": \"get_orders\", \"result\": \"[{'type': 'text', 'text': '{\\\\n \\\"orders\\\": [\\\\n {\\\\n \\\"id\\\": \\\"ORD-20260701-004\\\",\\\\n \\\"date\\\": \\\"July 1, 2026\\\",\\\\n \\\"status\\\": \\\"OPEN\\\",\\\\n \\\"description\\\": \\\"SIM replacement\\\",\\\\n \\\"devices\\\": [\\\\n {\\\\n \\\"name\\\": \\\"Replacement nano-SIM\\\",\\\\n \\\"device_status\\\": \\\"PENDING\\\",\\\\n \\\"status_detail\\\": \\\"Being prepared for shipment\\\"\\\\n }\\\\n ]\\\\n },\\\\n {\\\\n \\\"id\\\": \\\"ORD-20260628-001\\\",\\\\n \\\"date\\\": \\\"June 28, 2026\\\",\\\\n \\\"status\\\": \\\"OPEN\\\",\\\\n \\\"description\\\": \\\"Device order\\\",\\\\n \\\"devices\\\": [\\\\n {\\\\n \\\"name\\\": \\\"Samsung Galaxy Watch 7\\\",\\\\n \\\"device_status\\\": \\\"PENDING\\\",\\\\n \\\"status_detail\\\": \\\"Being prepared for shipment\\\"\\\\n }\\\\n ]\\\\n },\\\\n {\\\\n \\\"id\\\": \\\"ORD-20260615-002\\\",\\\\n \\\"date\\\": \\\"June 15, 2026\\\",\\\\n \\\"status\\\": \\\"COMPLETE\\\",\\\\n \\\"description\\\": \\\"Equipment order\\\",\\\\n \\\"devices\\\": [\\\\n {\\\\n \\\"name\\\": \\\"Internet Box 3 Router\\\",\\\\n \\\"device_status\\\": \\\"COMPLETE\\\",\\\\n \\\"status_detail\\\": \\\"Delivered June 18, 2026\\\",\\\\n \\\"tracking\\\": \\\"POST-CH-98234857\\\"\\\\n }\\\\n ]\\\\n }\\\\n ],\\\\n \\\"total_orders\\\": 3\\\\n}', 'annotations': None, 'meta': None}]\"}]]}, \"is_restart\": false, \"type\": \"agent\"}}]"}
+    5  flow_started: order_status
+    6  agent_started: order_explorer
+    7  agent: 'Here are your recent orders: 1) **ORD-20260701-004** — **July 1, 2026** - **SIM replacement** (Replacement nano-SIM) - **Status:** **OPEN** — Device status **PENDING** (“Being prepared for shipment”) 2) **ORD-20260628-001** — **June 28, 2026** - **Device order** (Samsung **Galaxy Watch 7**) - **Status:** **OPEN** — Device status **PENDING** (“Being prepared for shipment”) 3) **ORD-20260615-002** — **June 15, 2026** - **Equipment order** (Internet Box 3 Router) - **Status:** **COMPLETE** — Delivered **June 18, 2026** (Tracking: **POST-CH-98234857**) Your **Galaxy Watch 7** order (**ORD-20260628-001**) is **still being prepared for shipment**, so it hasn’t shipped yet (no delivery date shown at this level). Do you want me to pull the details for **ORD-20260628-001** to check for an'
+    8  mcp_tool: get_orders() → ok
+    9  user_featurization: {"event": "user_featurization", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "5aeb9ff2-d3a4-40e4-a051-2100269a8fda"}, "use_text_for_featurization": false}
+   10  action: action_agent_request_user_input
+   11  bot_turn_ended: {"event": "bot_turn_ended", "metadata": {"execution_times": {"command_processor": -1665.13991355896, "prediction_loop": 4238.30509185791, "rasa_processing_ms": 2573.16517829895}, "latency_breakdown": {"user_perceived_latency_ms": -661.9385805679485, "command_generator_ms": -1665.13991355896, "full_turn": {"prediction_loop_ms": 4238.30509185791}, "first_agent_response": {"llm_time_to_first_token_ms": 1003.2013329910114, "llm_total_generation_ms": 4307.8528749756515, "generated_by_llm": true}}, "model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "5aeb9ff2-d3a4-40e4-a051-2100269a8fda"}}
+[T2] user: "Yes, please, I just want to know when the Galaxy Watch 7 should arrive."
+    1  user: 'Yes, please, I just want to know when the Galaxy Watch 7 should arrive.'
+    2  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "5aeb9ff2-d3a4-40e4-a051-2100269a8fda"}, "update": "[{\"op\": \"add\", \"path\": \"/1/metadata/structured_results/1\", \"value\": [{\"name\": \"get_order_details\", \"result\": \"[{'type': 'text', 'text': '{\\\\n \\\"id\\\": \\\"ORD-20260628-001\\\",\\\\n \\\"date\\\": \\\"June 28, 2026\\\",\\\\n \\\"status\\\": \\\"OPEN\\\",\\\\n \\\"devices\\\": [\\\\n {\\\\n \\\"name\\\": \\\"Samsung Galaxy Watch 7\\\",\\\\n \\\"device_status\\\": \\\"PENDING\\\",\\\\n \\\"status_detail\\\": \\\"Being prepared for shipment at distribution center\\\",\\\\n \\\"estimated_ship_date\\\": \\\"July 1, 2026\\\",\\\\n \\\"estimated_delivery\\\": \\\"July 3-5, 2026\\\",\\\\n \\\"tracking\\\": \\\"Not yet available \\u2014 tracking number assigned once shipped\\\",\\\\n \\\"shipping_method\\\": \\\"Standard Post (Swiss Post)\\\"\\\\n }\\\\n ],\\\\n \\\"shipping_address\\\": \\\"Bahnhofstrasse 42, 8001 Z\\u00fcrich\\\",\\\\n \\\"payment_method\\\": \\\"Monthly bill\\\",\\\\n \\\"order_total\\\": \\\"CHF 299.00\\\"\\\\n}', 'annotations': None, 'meta': None}]\"}]}]"}
+    3  agent_started: order_explorer
+    4  agent: 'Your **Galaxy Watch 7 (ORD-20260628-001)** is still **PENDING** (being prepared for shipment). - **Estimated ship date:** **July 1, 2026** - **Estimated delivery window:** **July 3–5, 2026** - **Tracking:** Not yet available (it will be assigned once it ships) - **Shipping method:** Standard Post (Swiss Post) - **Shipping to:** Bahnhofstrasse 42, 8001 Zürich Do you want me to also keep an eye on it and tell you what the tracking number is as soon as it ships?'
+    5  mcp_tool: get_order_details(customer_id=CUST_001, order_id=ORD-20260628-001) → ok
+    6  action: action_agent_request_user_input
+    7  bot_turn_ended: {"event": "bot_turn_ended", "metadata": {"execution_times": {"command_processor": 999.5889663696289, "prediction_loop": 1265.7480239868164, "rasa_processing_ms": 2265.3369903564453}, "latency_breakdown": {"user_perceived_latency_ms": 1839.145758363884, "command_generator_ms": 999.5889663696289, "full_turn": {"prediction_loop_ms": 1265.7480239868164}, "first_agent_response": {"llm_time_to_first_token_ms": 839.556791994255, "llm_total_generation_ms": 2038.4116670466028, "generated_by_llm": true}}, "model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "5aeb9ff2-d3a4-40e4-a051-2100269a8fda"}}
+[T3] user: "No, that’s okay, this is all I needed. Thanks a lot for the info!"
+    1  user: 'No, that’s okay, this is all I needed. Thanks a lot for the info!'
+    2  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "5aeb9ff2-d3a4-40e4-a051-2100269a8fda"}, "update": "[{\"op\": \"remove\", \"path\": \"/1\"}]"}
+    3  agent_started: order_explorer
+    4  agent: 'Of course—happy to help. If anything changes with the shipment or you need the tracking later, just drop me a message. Have a great day!'
+    5  agent_completed: order_explorer
+    6  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "5aeb9ff2-d3a4-40e4-a051-2100269a8fda"}, "update": "[{\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"END\"}]"}
+    7  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "5aeb9ff2-d3a4-40e4-a051-2100269a8fda"}, "update": "[{\"op\": \"remove\", \"path\": \"/0/frame_type\"}, {\"op\": \"add\", \"path\": \"/0/previous_flow_name\", \"value\": \"order status\"}, {\"op\": \"replace\", \"path\": \"/0/frame_id\", \"value\": \"JMACC78B\"}, {\"op\": \"replace\", \"path\": \"/0/type\", \"value\": \"pattern_completed\"}, {\"op\": \"replace\", \"path\": \"/0/flow_id\", \"value\": \"pattern_completed\"}, {\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"START\"}]"}
+    8  flow_completed: order_status
+    9  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "5aeb9ff2-d3a4-40e4-a051-2100269a8fda"}, "update": "[{\"op\": \"replace\", \"path\": \"/0/step_id\", \"value\": \"pattern_completed_0_collect_continue_conversation\"}]"}
+   10  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "5aeb9ff2-d3a4-40e4-a051-2100269a8fda"}, "update": "[{\"op\": \"add\", \"path\": \"/1\", \"value\": {\"frame_id\": \"7QFCM4OP\", \"flow_id\": \"pattern_collect_information\", \"step_id\": \"START\", \"collect\": \"continue_conversation\", \"utter\": \"utter_ask_continue_conversation\", \"collect_action\": \"action_ask_continue_conversation\", \"rejections\": [], \"type\": \"pattern_collect_information\"}}]"}
+   11  flow_started: pattern_completed
+   12  slot: continue_conversation = null
+   13  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "5aeb9ff2-d3a4-40e4-a051-2100269a8fda"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"start\"}]"}
+   14  flow_started: pattern_collect_information
+   15  action: action_run_slot_rejections
+   16  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "5aeb9ff2-d3a4-40e4-a051-2100269a8fda"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"pattern_collect_information_1_validate_{{context.collect}}\"}]"}
+   17  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "5aeb9ff2-d3a4-40e4-a051-2100269a8fda"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"ask_collect\"}]"}
+   18  action: utter_ask_continue_conversation
+   19  agent: 'Is there anything else you need help with?'
+   20  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "5aeb9ff2-d3a4-40e4-a051-2100269a8fda"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"pattern_collect_information_3_{{context.collect_action}}\"}]"}
+   21  stack: {"event": "stack", "metadata": {"model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "5aeb9ff2-d3a4-40e4-a051-2100269a8fda"}, "update": "[{\"op\": \"replace\", \"path\": \"/1/step_id\", \"value\": \"pattern_collect_information_4_action_listen\"}]"}
+   22  action: action_listen
+   23  bot_turn_ended: {"event": "bot_turn_ended", "metadata": {"execution_times": {"command_processor": 1512.1583938598633, "prediction_loop": 5829.234838485718, "rasa_processing_ms": 7341.393232345581}, "latency_breakdown": {"user_perceived_latency_ms": 2557.516059896443, "command_generator_ms": 1512.1583938598633, "full_turn": {"prediction_loop_ms": 5829.234838485718}, "first_agent_response": {"llm_time_to_first_token_ms": 1045.3576660365798, "llm_total_generation_ms": 1510.5430000112392, "generated_by_llm": true}}, "model_id": "7e3ba126a0d340358c5f0b64ccbf6c75", "model_name": "20261201-141029-wood-nest.tar.gz", "default_language": "en", "assistant_id": "react-demo", "session_id": "5aeb9ff2-d3a4-40e4-a051-2100269a8fda"}}

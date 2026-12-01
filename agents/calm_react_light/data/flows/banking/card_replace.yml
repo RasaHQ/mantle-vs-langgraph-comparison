@@ -1,0 +1,289 @@
+flows:
+  card_replace:
+    description: >
+      Replace a user's lost, stolen, damaged, or not-received credit or
+      debit card. Checks account and card eligibility, handles fraud
+      review via sub-agent for lost/not-received cards, auto-locks stolen
+      cards, manages damaged-card scope, provisions a digital wallet if
+      eligible, and ships a physical replacement.
+      Use when the user wants to replace, cancel, or report a problem
+      with their card.
+    steps:
+      # ── 1. Account-level eligibility ──────────────────────────────
+      - call: check_account_replacement_eligibility
+        mcp_server: mock_tools
+        mapping:
+          input:
+            - param: customer_id
+              slot: customer_id
+          output:
+            - slot: account_eligibility_data
+              value: result.content
+
+      - noop: true
+        next:
+          - if: not slots.account_eligibility_data.eligible
+            then: account_not_eligible
+          - else: account_eligible
+
+      - id: account_not_eligible
+        action: utter_account_not_eligible
+        next: END
+
+      - id: account_eligible
+        action: utter_account_eligible
+        next: collect_reason
+
+      # ── 2. Collect replacement reason ─────────────────────────────
+      - id: collect_reason
+        collect: replacement_reason
+        description: >
+          The reason for replacing the card — lost, stolen, damaged,
+          or not_received.
+
+      # ── 3. Card disambiguation ────────────────────────────────────
+      - action: utter_before_card_selection
+      - call: card_disambiguate
+
+      # ── 4. Card-level eligibility ─────────────────────────────────
+      - call: check_card_eligibility
+        mcp_server: mock_tools
+        mapping:
+          input:
+            - param: customer_id
+              slot: customer_id
+            - param: card_id
+              slot: selected_card_id
+          output:
+            - slot: card_eligibility_data
+              value: result.content
+
+      - noop: true
+        next:
+          - if: not slots.card_eligibility_data.eligible
+            then: card_not_eligible
+          - else: card_eligible
+
+      - id: card_not_eligible
+        action: utter_card_not_eligible
+        next: END
+
+      - id: card_eligible
+        action: utter_card_eligible_confirmed
+        next: route_by_reason
+
+      # ── 5. Route by replacement reason ────────────────────────────
+      - id: route_by_reason
+        noop: true
+        next:
+          - if: slots.replacement_reason = "stolen"
+            then: stolen_path
+          - if: slots.replacement_reason = "damaged"
+            then: damaged_path
+          - else: lost_path
+
+      # ── 5a. Stolen path ──────────────────────────────────────────
+      - id: stolen_path
+        call: lock_card
+        mcp_server: mock_tools
+        mapping:
+          input:
+            - param: customer_id
+              slot: customer_id
+            - param: card_id
+              slot: selected_card_id
+          output:
+            - slot: lock_card_result
+              value: result.content
+      - action: utter_card_auto_locked
+        next: wallet_check
+
+      # ── 5b. Damaged path ─────────────────────────────────────────
+      - id: damaged_path
+        call: check_damaged_replacement_scope
+        mcp_server: mock_tools
+        mapping:
+          input:
+            - param: customer_id
+              slot: customer_id
+            - param: card_id
+              slot: selected_card_id
+          output:
+            - slot: damaged_scope_data
+              value: result.content
+      - action: utter_show_authorized_users
+
+      - collect: replace_target
+        description: >
+          Who should receive the replacement — customer, authorized_user,
+          or both.
+
+      - call: apply_damaged_replacement
+        mcp_server: mock_tools
+        mapping:
+          input:
+            - param: customer_id
+              slot: customer_id
+            - param: card_id
+              slot: selected_card_id
+            - param: replace_for
+              slot: replace_target
+          output:
+            - slot: damaged_replacement_result
+              value: result.content
+      - action: utter_damaged_replacement_applied
+        next: wallet_check
+
+      # ── 5c. Lost / not-received path (sub-agents) ────────────────
+      - id: lost_path
+        call: transaction_reviewer
+        exit_if:
+          - slots.transactions_look_familiar is not null
+
+      - noop: true
+        next:
+          - if: slots.transactions_look_familiar
+            then: lock_path
+          - else: fraud_report
+
+      - id: fraud_report
+        call: fraud_reporter
+        exit_if:
+          - slots.fraud_report_result is not null
+
+      # ── 5c-lock. Lock card gate ──────────────────────────────────
+      - id: lock_path
+        noop: true
+        next:
+          - if: slots.lock_card_result
+            then: wallet_check
+          - else: ask_lock
+
+      - id: ask_lock
+        collect: wants_card_locked
+        description: >
+          Whether the user wants to lock their card immediately
+          (true or false).
+
+      - noop: true
+        next:
+          - if: not slots.wants_card_locked
+            then: wallet_check
+          - else: do_lock
+
+      - id: do_lock
+        call: lock_card
+        mcp_server: mock_tools
+        mapping:
+          input:
+            - param: customer_id
+              slot: customer_id
+            - param: card_id
+              slot: selected_card_id
+          output:
+            - slot: lock_card_result
+              value: result.content
+      - action: utter_card_locked_confirmation
+
+      # ── 6. Wallet check ──────────────────────────────────────────
+      - id: wallet_check
+        call: check_wallet_eligibility_and_status
+        mcp_server: mock_tools
+        mapping:
+          input:
+            - param: customer_id
+              slot: customer_id
+            - param: card_id
+              slot: selected_card_id
+          output:
+            - slot: wallet_status_data
+              value: result.content
+
+      - noop: true
+        next:
+          - if: not slots.wallet_status_data.eligible
+            then: shipping
+          - if: slots.wallet_status_data.already_provisioned
+            then: shipping
+          - else: ask_wallet_consent
+
+      - id: ask_wallet_consent
+        collect: wallet_consent
+        description: >
+          Whether the user wants to provision a digital wallet for
+          immediate payments (true or false).
+
+      - noop: true
+        next:
+          - if: not slots.wallet_consent
+            then: shipping
+          - else: ask_wallet_provider
+
+      - id: ask_wallet_provider
+        collect: wallet_provider
+        description: >
+          Which digital wallet provider — apple_pay or google_pay.
+
+      - call: provision_digital_wallet
+        mcp_server: mock_tools
+        mapping:
+          input:
+            - param: customer_id
+              slot: customer_id
+            - param: card_id
+              slot: selected_card_id
+            - param: wallet_provider
+              slot: wallet_provider
+          output:
+            - slot: wallet_provision_result
+              value: result.content
+      - action: utter_wallet_provisioned
+
+      # ── 7. Shipping ──────────────────────────────────────────────
+      - id: shipping
+        call: check_rush_shipping_eligibility
+        mcp_server: mock_tools
+        mapping:
+          input:
+            - param: customer_id
+              slot: customer_id
+            - param: card_id
+              slot: selected_card_id
+          output:
+            - slot: rush_eligibility_data
+              value: result.content
+      - action: utter_shipping_options
+
+      - collect: shipping_type
+        description: >
+          How the replacement card should be shipped — rush or standard.
+
+      - collect: confirm_replacement_order
+        description: >
+          Whether the user confirms the replacement order (true or false).
+
+      - noop: true
+        next:
+          - if: not slots.confirm_replacement_order
+            then: order_cancelled
+          - else: process_order
+
+      - id: order_cancelled
+        action: utter_order_cancelled
+        next: END
+
+      - id: process_order
+        call: process_card_replacement
+        mcp_server: mock_tools
+        mapping:
+          input:
+            - param: customer_id
+              slot: customer_id
+            - param: card_id
+              slot: selected_card_id
+            - param: shipping_type
+              slot: shipping_type
+          output:
+            - slot: replacement_order_result
+              value: result.content
+      - action: utter_card_replace_complete
