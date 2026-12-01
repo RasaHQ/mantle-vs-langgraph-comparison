@@ -1,6 +1,6 @@
 # Mantle vs LangGraph repeats and seven additional agent frameworks
 
-Mantle passed **252/279 attempts (90.3%)** across three 1 December runs. LangGraph passed **226/279 (81.0%)**. The 9.3 percentage-point gap was smaller than the published comparison's 15.1-point gap. Recorded agent cost averaged **$8.64 per run for Mantle and $8.17 for LangGraph**, or **1.06×**. One LangGraph attempt is missing agent usage, so the ratio uses recorded cost.
+Mantle passed **252/279 attempts (90.3%)** across three 1 December runs. LangGraph passed **226/279 (81.0%)**. The 9.3 percentage-point gap was smaller than the original report's 15.1-point gap. Recorded agent cost averaged **$8.64 per run for Mantle and $8.17 for LangGraph**, or **1.06×**. One LangGraph attempt is missing agent usage, so the ratio uses recorded cost.
 
 ![Benchmark card with pass rates, reliable scenarios and recorded agent costs](card.webp)
 
@@ -12,13 +12,13 @@ Each run has 31 scenarios and three attempts per scenario. A reliable resolution
 
 | Framework and run | Passes | Pass rate | Reliable scenarios of 31 | Agent cost per attempt | Agent cost per reliable scenario |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Mantle, published 24 Nov | 90/93 | 96.8% | 28 | $0.092 | $0.102 |
+| Mantle, original report 24 Nov | 90/93 | 96.8% | 28 | $0.092 | $0.102 |
 | Mantle, 25 Nov | 86/93 | 92.5% | 26 | $0.101 | $0.120 |
 | Mantle, 1 Dec run 1 | 82/93 | 88.2% | 22 | $0.101 | $0.142 |
 | Mantle, 1 Dec run 2 | 85/93 | 91.4% | 24 | $0.090 | $0.117 |
 | Mantle, 1 Dec run 3 | 85/93 | 91.4% | 24 | $0.087 | $0.113 |
 | **Mantle, all five** | **428/465** | **92.0%** | **24.8** | **$0.094\** | **$0.119\** |
-| LangGraph, published 24 Nov | 76/93 | 81.7% | 22 | $0.093 | $0.132 |
+| LangGraph, original report 24 Nov | 76/93 | 81.7% | 22 | $0.093 | $0.132 |
 | LangGraph, 25 Nov | 74/93 | 79.6% | 21 | $0.095\* | $0.141\* |
 | LangGraph, 1 Dec run 1 | 75/93 | 80.6% | 22 | $0.087 | $0.123 |
 | LangGraph, 1 Dec run 2 | 76/93 | 81.7% | 21 | $0.095 | $0.140 |

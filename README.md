@@ -80,7 +80,7 @@ Both agents run the identical files.
 
 `./run.sh` runs all 31 scenarios 3 times for each setup, 15 conversations at a time.
 
-The tables are built from every run under the results folder. `results/` already holds the published runs, so a plain `./run.sh` adds yours next to them and the tables would count 6 runs per scenario. Use `--results-dir` to keep your runs separate. `.venv-rasa/bin/python harness/compare.py my-results` rebuilds the tables on their own.
+The tables are built from every run under the results folder. `results/` already holds the original report runs, so a plain `./run.sh` adds yours next to them and the tables would count 6 runs per scenario. Use `--results-dir` to keep your runs separate. `.venv-rasa/bin/python harness/compare.py my-results` rebuilds the tables on their own.
 
 Other forms:
 
@@ -89,7 +89,7 @@ Other forms:
 .venv-rasa/bin/python harness/run.py --help  # all options
 ```
 
-A full run takes about 40 minutes and costs about $45 in OpenAI usage. Per setup (3 runs of every scenario), counting the agent, the simulated customer and the judge, from the published runs:
+A full run takes about 40 minutes and costs about $45 in OpenAI usage. Per setup (3 runs of every scenario), counting the agent, the simulated customer and the judge, from the original report runs:
 
 | Setup | Time | Cost |
 |---|---:|---:|
@@ -97,7 +97,7 @@ A full run takes about 40 minutes and costs about $45 in OpenAI usage. Per setup
 | `lg` | ~6 min | ~$11 |
 | `lg-high` | ~25 min | ~$22 |
 
-`results/README.md` has the exact time and cost of each published run.
+`results/README.md` has the exact time and cost of each original report run.
 
 On macOS, `run.sh` keeps the machine awake with `caffeinate` while it runs. Sleep freezes the timeouts and drops the open connections to OpenAI, which would ruin the conversations in flight. Closing the lid still sleeps the machine, so keep it open.
 
@@ -133,7 +133,7 @@ A **run** is one pass over the suite: one conversation for each of the 31 scenar
 - **Cost per resolved conversation** = total cost ÷ conversations resolved.
 - **Cost per conversation** = total cost ÷ number of conversations.
 
-Single runs vary: the same agent can resolve a scenario in one run and fail it in the next, which is why the headline counts only scenarios resolved every time. The published numbers use 3 runs per scenario. `--sets` adds more runs, but "reliably resolved" then means resolved in all of them, so those numbers are not comparable with ours.
+Single runs vary: the same agent can resolve a scenario in one run and fail it in the next, which is why the headline counts only scenarios resolved every time. The original report numbers use 3 runs per scenario. `--sets` adds more runs, but "reliably resolved" then means resolved in all of them, so those numbers are not comparable with ours.
 
 Cost also depends on OpenAI's prompt caching, which varies with time of day and load. In our testing the share of Mantle's prompt served from cache ranged from 13% to 38% on identical code, which moved its cost per conversation by up to about 25%. `results/README.md` reports the cache share next to the cost.
 

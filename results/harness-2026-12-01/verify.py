@@ -1,4 +1,4 @@
-"""Recompute the published numeric summaries from the accompanying CSV files."""
+"""Recompute the benchmark summaries from the accompanying CSV files."""
 
 import argparse
 import csv
@@ -12,7 +12,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 STOCK = {"mantle", "langgraph"}
 EXTRAS = {"agno", "crewai", "deepagents", "langchain", "livekit", "pipecat", "strands"}
-PUBLISHED = "published-2026-11-24"
+ORIGINAL_REPORT = "original-report-2026-11-24"
 NOVEMBER = "2026-11-25"
 DECEMBER = tuple(f"2026-12-01-run-{n}" for n in (1, 2, 3))
 
@@ -43,12 +43,12 @@ def summarize_attempts():
     cohorts = defaultdict(list)
     for record in rows("attempts.csv"):
         cohorts[record["harness"], record["cohort"]].append(record)
-    expected = {(h, c) for h in STOCK for c in (PUBLISHED, NOVEMBER, *DECEMBER)}
+    expected = {(h, c) for h in STOCK for c in (ORIGINAL_REPORT, NOVEMBER, *DECEMBER)}
     expected.update((h, DECEMBER[0]) for h in EXTRAS)
     require(set(cohorts) == expected, "Unexpected cohort list")
 
     summary = {}
-    shared_slots = scenario_grid(cohorts["mantle", PUBLISHED])
+    shared_slots = scenario_grid(cohorts["mantle", ORIGINAL_REPORT])
     for (harness, cohort), records in cohorts.items():
         require(scenario_grid(records) == shared_slots, f"Scenario inventory mismatch for {harness} {cohort}")
         results = Counter(r["outcome"] for r in records)
@@ -88,7 +88,7 @@ def summarize_averages(attempts):
     summaries = {}
     for harness in sorted(STOCK):
         summaries[harness] = {}
-        for name, cohort_ids in (("all_five", (PUBLISHED, NOVEMBER, *DECEMBER)), ("december_three", DECEMBER)):
+        for name, cohort_ids in (("all_five", (ORIGINAL_REPORT, NOVEMBER, *DECEMBER)), ("december_three", DECEMBER)):
             cohorts = [attempts[harness][key] for key in cohort_ids]
             count = len(cohorts)
             summaries[harness][name] = {
@@ -109,7 +109,7 @@ def summarize_regrades():
     cohorts = defaultdict(lambda: defaultdict(list))
     for row in rows("judge-regrades.csv"):
         cohorts[row["cohort"]][row["scenario"], row["ordinal"]].append(row)
-    require(set(cohorts) == {PUBLISHED, DECEMBER[0]}, "Unexpected judge replay cohorts")
+    require(set(cohorts) == {ORIGINAL_REPORT, DECEMBER[0]}, "Unexpected judge replay cohorts")
     findings = {}
     for cohort, conversations in cohorts.items():
         scenario_grid([{"scenario": s, "ordinal": n} for s, n in conversations])
@@ -141,7 +141,7 @@ def summarize_behavior():
     cohorts = defaultdict(list)
     for row in rows("card-behavior.csv"):
         cohorts[row.pop("cohort")].append(row)
-    require(set(cohorts) == {PUBLISHED, NOVEMBER, DECEMBER[0]}, "Unexpected behavior cohorts")
+    require(set(cohorts) == {ORIGINAL_REPORT, NOVEMBER, DECEMBER[0]}, "Unexpected behavior cohorts")
     for records in cohorts.values():
         require(len(records) == len({r["scenario"] for r in records}) == 11, "Expected eleven distinct card scenarios")
     return {cohort: {
