@@ -2,6 +2,46 @@
 
 This repo compares two customer-service agents that do the same job: a **Mantle** agent built with Rasa Pro, and a **LangGraph** agent written by hand. Both are scored on the same 31 multi-turn conversations. Each conversation is driven by an LLM playing the customer and graded by an LLM judge plus rule-based assertions.
 
+## Running this branch (rasa-private main)
+
+> Temporary: this section goes before the branch is merged.
+
+On this branch the Mantle agent uses the 3.23 project layout. It trains only on a
+rasa-pro build from rasa-private `main` (tested on `2707b87`), not on the 3.22
+build that `./setup.sh` installs. The harness, simulated customer and judge
+still run on 3.22; only the agent runs on the `main` build. rasa-private is a
+private repo, so this needs access to it until 3.23 is released.
+
+```bash
+./setup.sh
+uv venv -p 3.11 /path/to/rasa-main-venv
+uv pip install -p /path/to/rasa-main-venv/bin/python -e /path/to/rasa-private
+MANTLE_RASA_BIN=/path/to/rasa-main-venv/bin/rasa ./run.sh mantle --results-dir my-results
+```
+
+Set `RASA_PORT` if port 5005 is taken.
+
+What changed in the agent for `main`:
+
+- The packaged built-in skills are copied into `skills/`. The session-start greeting is kept, without its `routing.engine_managed` key.
+- Each skill's `memory.yml` is a flat map of fields. Fields that were private have `visibility: private`.
+- Memory is referenced as `memory.<skill>.<field>` instead of `session.*`, and tools scope their memory keys with the skill id.
+- The out-of-scope reply moved into `skills/builtin_unsupported_request_handler/responses.yml`, because a response may be defined in only one file.
+- `knowledge_answering.completed_enabled: false` keeps the 3.22 behaviour of ending the turn after a knowledge answer.
+- Five rules are removed from `agent.yml`, because the engine's General Rules section now covers them: not revealing internals, not naming internal terms, calling tools instead of guessing, no action without a tool, and not repeating or contradicting.
+
+Results with 6 runs per scenario:
+
+| Setup | pass^1 | pass^3 |
+|---|---:|---:|
+| 3.22, agent on `main` branch of this repo | 95.7% | 87.1% |
+| rasa-private `main`, migrated agent that keeps the duplicate rules | 89.8% | 76.9% |
+| rasa-private `main`, this branch's agent | 94.6% | 86.3% |
+
+pass^k is the chance that k runs of a scenario all pass, averaged over the 31
+scenarios. Keeping both the agent's rules and the engine's General Rules cost
+about 6 points of pass^1.
+
 ## Results
 
 Every scenario runs 3 times per setup. A scenario counts as **reliably resolved** when the agent resolves it in all 3 runs. All setups use `gpt-5.2`. Mantle and the first LangGraph setup run with reasoning set to none; the last setup turns reasoning up to high.
