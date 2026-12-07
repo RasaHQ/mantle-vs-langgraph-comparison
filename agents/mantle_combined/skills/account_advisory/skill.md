@@ -5,9 +5,9 @@ description: >
   and rate trends. Advise on optimizing where they keep their money.
 tool_constraints:
 - get_account_balance:
-    requires: session.account_advisory.accounts_loaded
+    requires: memory.account_advisory.accounts_loaded
 - get_rate_history:
-    requires: session.account_advisory.accounts_loaded
+    requires: memory.account_advisory.accounts_loaded
 ---
 
 Always call tools to get data — never invent balances, rates, or account

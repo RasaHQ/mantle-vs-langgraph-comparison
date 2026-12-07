@@ -33,7 +33,7 @@ async def get_customer_cards(context: ToolContext = None) -> ToolResult:
         {"id": c["id"], "label": c["label"], "type": c["type"]}
         for c in _data.CARDS.values()
     ]
-    context.memory.set("card_list", cards)
+    context.memory.set("card_disambiguate.card_list", cards)
     return ToolResult(
         llm_response={
             "cards": cards,
@@ -50,13 +50,13 @@ async def get_customer_cards(context: ToolContext = None) -> ToolResult:
 async def run_after_setting_selected_card_id(
     context: ToolContext = None,
 ) -> ToolResult:
-    card_list = context.memory.get("card_list") or []
-    selected_id = context.memory.get("selected_card_id")
+    card_list = context.memory.get("card_disambiguate.card_list") or []
+    selected_id = context.memory.get("card_disambiguate.selected_card_id")
 
     card_map = {str(c["id"]): c for c in card_list}
     if not selected_id or selected_id not in card_map:
-        context.memory.set("selected_card_id", None)
-        context.memory.set("selected_card_label", None)
+        context.memory.set("card_disambiguate.selected_card_id", None)
+        context.memory.set("card_disambiguate.selected_card_label", None)
         return ToolResult(
             llm_response={
                 "ok": False,
@@ -65,7 +65,7 @@ async def run_after_setting_selected_card_id(
             }
         )
 
-    context.memory.set("selected_card_label", card_map[selected_id]["label"])
+    context.memory.set("card_disambiguate.selected_card_label", card_map[selected_id]["label"])
     return ToolResult(
         llm_response={
             "ok": True,

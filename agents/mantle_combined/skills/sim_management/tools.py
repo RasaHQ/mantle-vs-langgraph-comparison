@@ -30,12 +30,12 @@ _data = _load_mock_data()
 async def check_sim_status(context: ToolContext = None) -> ToolResult:
     # The mock is process-wide. A block lives only in this conversation's memory:
     # project memory keeps it across runs of this skill.
-    is_blocked = context.memory.get("sim_blocked")
+    is_blocked = context.memory.get("sim_management.sim_blocked")
     if is_blocked is None:
         is_blocked = bool(context.memory.get("project.sim_blocked")) or _data.SIM_STATUS[
             "is_blocked"
         ]
-        context.memory.set("sim_blocked", is_blocked)
+        context.memory.set("sim_management.sim_blocked", is_blocked)
     status = {**_data.SIM_STATUS, "is_blocked": is_blocked}
     return ToolResult(llm_response=status)
 
@@ -48,7 +48,7 @@ async def check_sim_status(context: ToolContext = None) -> ToolResult:
     )
 )
 async def block_sim(context: ToolContext = None) -> ToolResult:
-    context.memory.set("sim_blocked", True)
+    context.memory.set("sim_management.sim_blocked", True)
     context.memory.set("project.sim_blocked", True)
     response = {
         "success": True,
@@ -73,7 +73,7 @@ async def block_sim(context: ToolContext = None) -> ToolResult:
     )
 )
 async def order_replacement_sim(context: ToolContext = None) -> ToolResult:
-    sim_type = context.memory.get("sim_type")
+    sim_type = context.memory.get("sim_management.sim_type")
     sim_names = {"nano_sim": "nano-SIM card", "esim": "eSIM (QR code)"}
     if sim_type not in sim_names:
         return ToolResult(
@@ -84,7 +84,7 @@ async def order_replacement_sim(context: ToolContext = None) -> ToolResult:
             }
         )
     is_nano = sim_type == "nano_sim"
-    context.memory.set("replacement_ordered", True)
+    context.memory.set("sim_management.replacement_ordered", True)
     response = {
         "success": True,
         "order_id": "ORD-20260701-004" if is_nano else "ORD-20260702-005",
@@ -110,7 +110,7 @@ async def order_replacement_sim(context: ToolContext = None) -> ToolResult:
         f"Delivery: {response['estimated_delivery']}\n"
         f"Next step: {response['next_step']}"
     )
-    context.memory.set("sim_order_summary", summary)
+    context.memory.set("sim_management.sim_order_summary", summary)
     line = f"{response['sim_type']}: order {response['order_id']}, confirmation {response['confirmation']}"
     earlier = context.memory.get("project.sim_orders")
     context.memory.set("project.sim_orders", f"{earlier}; {line}" if earlier else line)
@@ -126,10 +126,10 @@ async def order_replacement_sim(context: ToolContext = None) -> ToolResult:
 )
 async def get_device_info(context: ToolContext = None) -> ToolResult:
     info = _data.DEVICE_INFO
-    context.memory.set("device_name", info["device"])
-    context.memory.set("device_imei", info["imei"])
-    context.memory.set("device_serial", info["serial_number"])
-    context.memory.set("device_info_shared", True)
+    context.memory.set("sim_management.device_name", info["device"])
+    context.memory.set("sim_management.device_imei", info["imei"])
+    context.memory.set("sim_management.device_serial", info["serial_number"])
+    context.memory.set("sim_management.device_info_shared", True)
     context.memory.set("project.sim_device_info_shared", True)
     return ToolResult(llm_response=info)
 

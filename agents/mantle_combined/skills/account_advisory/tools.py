@@ -27,7 +27,7 @@ _data = _load_mock_data()
 @tool(description="Get all of the customer's bank accounts.")
 async def get_accounts(context: ToolContext = None) -> ToolResult:
     accounts = _data.ACCOUNTS
-    context.memory.set("accounts_loaded", True)
+    context.memory.set("account_advisory.accounts_loaded", True)
     return ToolResult(llm_response={"accounts": accounts})
 
 

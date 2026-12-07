@@ -52,16 +52,16 @@ _CARD_DEPENDENT_FIELDS = (
 
 def _reset_card_dependent_fields(context: ToolContext) -> None:
     for name in _CARD_DEPENDENT_FIELDS:
-        context.memory.set(name, None)
+        context.memory.set(f"card_replace.{name}", None)
 
 
 def _commit_selected_card(context: ToolContext, selected_id: str) -> bool:
-    previous_id = context.memory.get("committed_card_id")
+    previous_id = context.memory.get("card_replace.committed_card_id")
     card_changed = previous_id is not None and previous_id != selected_id
-    context.memory.set("selected_card_id", selected_id)
+    context.memory.set("card_replace.selected_card_id", selected_id)
     if card_changed:
         _reset_card_dependent_fields(context)
-    context.memory.set("committed_card_id", selected_id)
+    context.memory.set("card_replace.committed_card_id", selected_id)
     return card_changed
 
 
@@ -109,7 +109,7 @@ async def adopt_selected_card(context: ToolContext = None) -> ToolResult:
 )
 async def check_account_eligibility(context: ToolContext = None) -> ToolResult:
     info = _data.ACCOUNT_REPLACEMENT_ELIGIBILITY
-    context.memory.set("account_eligible", info["eligible"])
+    context.memory.set("card_replace.account_eligible", info["eligible"])
     return ToolResult(llm_response=info)
 
 
@@ -117,7 +117,7 @@ async def check_account_eligibility(context: ToolContext = None) -> ToolResult:
 async def run_after_setting_replacement_reason(
     context: ToolContext = None,
 ) -> ToolResult:
-    raw = context.memory.get("replacement_reason")
+    raw = context.memory.get("card_replace.replacement_reason")
     reason = raw.strip().lower() if isinstance(raw, str) else raw
     if reason not in _VALID_REASONS:
         return ToolResult(
@@ -128,7 +128,7 @@ async def run_after_setting_replacement_reason(
             }
         )
     if reason != raw:
-        context.memory.set("replacement_reason", reason)
+        context.memory.set("card_replace.replacement_reason", reason)
     return ToolResult(llm_response={"ok": True, "replacement_reason": reason})
 
 
@@ -143,7 +143,7 @@ async def check_card_eligibility(
 ) -> ToolResult:
     card = _data.CARDS.get(card_id)
     if card is None:
-        context.memory.set("card_eligible", False)
+        context.memory.set("card_replace.card_eligible", False)
         return ToolResult(
             llm_response={
                 "ok": False,
@@ -153,7 +153,7 @@ async def check_card_eligibility(
         )
     eligible = card["eligible_for_replacement"]
     fee = float(card["replacement_fee"])
-    context.memory.set("card_eligible", eligible)
+    context.memory.set("card_replace.card_eligible", eligible)
     return ToolResult(
         llm_response={
             "card_id": card_id,
@@ -180,7 +180,7 @@ async def check_damaged_replacement_scope(
         )
     authorized_users = card.get("authorized_users", [])
     has_auth = len(authorized_users) > 0
-    context.memory.set("has_authorized_users", has_auth)
+    context.memory.set("card_replace.has_authorized_users", has_auth)
     return ToolResult(
         llm_response={
             "card_id": card_id,
@@ -196,7 +196,7 @@ async def check_damaged_replacement_scope(
     )
 )
 async def run_after_setting_replace_target(context: ToolContext = None) -> ToolResult:
-    raw = context.memory.get("replace_target")
+    raw = context.memory.get("card_replace.replace_target")
     target = raw.strip().lower() if isinstance(raw, str) else raw
     if target not in _VALID_REPLACE_TARGETS:
         return ToolResult(
@@ -207,8 +207,8 @@ async def run_after_setting_replace_target(context: ToolContext = None) -> ToolR
             }
         )
     if target != raw:
-        context.memory.set("replace_target", target)
-    context.memory.set("damaged_applied", True)
+        context.memory.set("card_replace.replace_target", target)
+    context.memory.set("card_replace.damaged_applied", True)
     return ToolResult(llm_response={"ok": True, "replace_for": target})
 
 
@@ -230,7 +230,7 @@ async def load_recent_transactions(
     display_text = f"Recent charges on {card_label}:\n" + "\n".join(
         f"- {line}" for line in display_lines
     )
-    context.memory.set("recent_transactions", transactions)
+    context.memory.set("card_replace.recent_transactions", transactions)
     return ToolResult(
         llm_response={
             "card_label": card_label,
@@ -281,7 +281,7 @@ async def get_transaction_details(
 async def run_after_setting_transactions_look_familiar(
     context: ToolContext = None,
 ) -> ToolResult:
-    if not context.memory.get("recent_transactions"):
+    if not context.memory.get("card_replace.recent_transactions"):
         return ToolResult(
             llm_response={
                 "error": "transactions_not_loaded",
@@ -291,8 +291,8 @@ async def run_after_setting_transactions_look_familiar(
                 ),
             }
         )
-    context.memory.set("transaction_review_complete", True)
-    familiar = context.memory.get("transactions_look_familiar")
+    context.memory.set("card_replace.transaction_review_complete", True)
+    familiar = context.memory.get("card_replace.transactions_look_familiar")
     return ToolResult(llm_response={"ok": True, "all_familiar": familiar})
 
 
@@ -313,7 +313,7 @@ async def report_fraudulent_transactions(
             llm_response={"ok": False, "error": "No transaction IDs provided."}
         )
     report_id = "FRD-2026-004291"
-    context.memory.set("fraud_reported", True)
+    context.memory.set("card_replace.fraud_reported", True)
     return ToolResult(
         llm_response={
             "ok": True,
@@ -333,7 +333,7 @@ async def report_fraudulent_transactions(
 async def lock_card(card_id: str, context: ToolContext = None) -> ToolResult:
     card = _data.CARDS.get(card_id)
     card_label = card["label"] if card else card_id
-    context.memory.set("card_locked", True)
+    context.memory.set("card_replace.card_locked", True)
     return ToolResult(
         llm_response={
             "success": True,
@@ -366,17 +366,17 @@ async def check_wallet_eligibility_and_status(
         )
     eligible = card.get("digital_wallet_eligible", False)
     already = card.get("already_provisioned", False)
-    context.memory.set("wallet_eligible", eligible)
-    context.memory.set("wallet_already_provisioned", already)
+    context.memory.set("card_replace.wallet_eligible", eligible)
+    context.memory.set("card_replace.wallet_already_provisioned", already)
     response: dict = {
         "card_id": card_id,
         "wallet_eligible": eligible,
         "already_provisioned": already,
     }
     lock_question_open = (
-        context.memory.get("replacement_reason") in ("lost", "not_received")
-        and context.memory.get("card_locked") is not True
-        and context.memory.get("wants_card_locked") is None
+        context.memory.get("card_replace.replacement_reason") in ("lost", "not_received")
+        and context.memory.get("card_replace.card_locked") is not True
+        and context.memory.get("card_replace.wants_card_locked") is None
     )
     if eligible and not already and lock_question_open:
         response["hint"] = (
@@ -430,9 +430,9 @@ async def provision_digital_wallet(
         )
     wallet_names = {"apple_pay": "Apple Pay", "google_pay": "Google Pay"}
     available_in = "2-3 minutes"
-    context.memory.set("wallet_provider", wp)
-    context.memory.set("wallet_consent", True)
-    context.memory.set("wallet_provisioned", True)
+    context.memory.set("card_replace.wallet_provider", wp)
+    context.memory.set("card_replace.wallet_consent", True)
+    context.memory.set("card_replace.wallet_provisioned", True)
     return ToolResult(
         llm_response={
             "success": True,
@@ -462,7 +462,7 @@ async def check_rush_shipping_eligibility(
             llm_response={"ok": False, "error": f"Card '{card_id}' not found."}
         )
     rush_eligible = bool(card.get("rush_shipping_eligible", False))
-    context.memory.set("rush_eligible", rush_eligible)
+    context.memory.set("card_replace.rush_eligible", rush_eligible)
     return ToolResult(
         llm_response={
             "card_id": card_id,
@@ -494,7 +494,7 @@ async def process_card_replacement(
                 "valid_values": sorted(_VALID_SHIPPING),
             }
         )
-    if st == "rush" and context.memory.get("rush_eligible") is not True:
+    if st == "rush" and context.memory.get("card_replace.rush_eligible") is not True:
         return ToolResult(
             llm_response={
                 "ok": False,
@@ -510,15 +510,15 @@ async def process_card_replacement(
         else card.get("estimated_delivery_standard", "5-7 business days")
     )
     order_id = "RPL-2026-001843"
-    context.memory.set("shipping_type", st)
-    context.memory.set("replacement_ordered", True)
+    context.memory.set("card_replace.shipping_type", st)
+    context.memory.set("card_replace.replacement_ordered", True)
     summary = (
         f"Order ID: {order_id}\n"
         f"Card: {card_label}\n"
         f"Shipping: {st}\n"
         f"Estimated delivery: {delivery}"
     )
-    context.memory.set("replacement_order_summary", summary)
+    context.memory.set("card_replace.replacement_order_summary", summary)
     return ToolResult(
         llm_response={
             "success": True,

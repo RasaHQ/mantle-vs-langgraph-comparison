@@ -42,7 +42,7 @@ async def get_available_cards(context: ToolContext = None) -> ToolResult:
 async def get_card_details(card_name: str, context: ToolContext = None) -> ToolResult:
     key = "summit" if "summit" in card_name.lower() else "river"
     details = _data.CARD_DETAILS[key]
-    context.memory.set("card_data_loaded", True)
+    context.memory.set("card_advisory.card_data_loaded", True)
     return ToolResult(llm_response=details)
 
 
@@ -51,7 +51,7 @@ async def get_card_details(card_name: str, context: ToolContext = None) -> ToolR
 )
 async def get_spending_summary(context: ToolContext = None) -> ToolResult:
     summary = _data.SPENDING_SUMMARY
-    context.memory.set("card_data_loaded", True)
+    context.memory.set("card_advisory.card_data_loaded", True)
     return ToolResult(llm_response=summary)
 
 

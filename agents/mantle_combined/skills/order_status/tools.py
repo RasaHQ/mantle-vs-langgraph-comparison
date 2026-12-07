@@ -31,7 +31,7 @@ _data = _load_mock_data()
 )
 async def get_orders(context: ToolContext = None) -> ToolResult:
     orders = _data.ORDERS
-    context.memory.set("orders_loaded", True)
+    context.memory.set("order_status.orders_loaded", True)
     return ToolResult(llm_response={"orders": orders, "total_orders": len(orders)})
 
 

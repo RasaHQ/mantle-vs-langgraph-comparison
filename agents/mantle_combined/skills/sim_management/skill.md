@@ -6,13 +6,13 @@ description: >
   replacement, and provide device info (IMEI) for police or insurance.
 complete_when:
   condition: >
-    session.sim_management.replacement_ordered == True
-    or session.sim_management.replacement_declined == True
+    memory.sim_management.replacement_ordered == True
+    or memory.sim_management.replacement_declined == True
 tool_constraints:
 - block_sim:
     on_success: utter_sim_blocked
 - order_replacement_sim:
-    requires: session.sim_management.sim_type
+    requires: memory.sim_management.sim_type
     requires_confirmation:
       enabled: true
       utter_for_confirmation: utter_confirm_sim_order
@@ -22,10 +22,10 @@ tool_constraints:
 - get_device_info:
     on_success: utter_device_info_shared
 - get_device_recovery_status:
-    requires: session.sim_management.incident_reason == 'lost'
+    requires: memory.sim_management.incident_reason == 'lost'
 utter:
 - utter_sim_incident_advice:
-    when: session.sim_management.incident_reason
+    when: memory.sim_management.incident_reason
 ---
 
 Always call tools to get data — never invent IMEI numbers, confirmation
@@ -52,11 +52,11 @@ another SIM, or they ask to secure the account against that:
    Do not repeat advice already given for the current reason. If the
    reason changes, give the new advice once.
 
-if: session.sim_management.incident_reason == 'stolen'
+if: memory.sim_management.incident_reason == 'stolen'
 3. Do not invent IMEI or serial numbers — they are spoken only after
    @block.block_sim_flow finishes.
 
-if: session.sim_management.incident_reason == 'lost'
+if: memory.sim_management.incident_reason == 'lost'
 3. Call @tool.get_device_recovery_status only if they ask whether Find My
    is currently enabled.
 
@@ -88,7 +88,7 @@ steps:
 - id: gate_status
   noop: true
   next:
-  - if: session.sim_management.sim_blocked
+  - if: memory.sim_management.sim_blocked
     then: already_blocked
   - else: ask_block
 
@@ -106,7 +106,7 @@ steps:
 - id: gate_block
   noop: true
   next:
-  - if: session.sim_management.wants_to_block == False
+  - if: memory.sim_management.wants_to_block == False
     then: left_active
   - else: do_block
 
@@ -121,7 +121,7 @@ steps:
 - id: device_info_gate
   noop: true
   next:
-  - if: session.sim_management.device_info_shared or session.project.sim_device_info_shared
+  - if: memory.sim_management.device_info_shared or memory.project.sim_device_info_shared
     then: END
   - else: share_device_info
 
@@ -136,7 +136,7 @@ Do not start this section until the incident reason is known, the matching
 advice has been given, and blocking is handled. If that advice has not
 been given yet, give it first, then continue.
 
-if: session.sim_management.incident_reason == 'lost' or session.sim_management.incident_reason == 'stolen'
+if: memory.sim_management.incident_reason == 'lost' or memory.sim_management.incident_reason == 'stolen'
 1. Help the customer decide on a replacement. The two options are:
    - Physical nano-SIM card: shipped to their address, 2–3 business days,
      activates automatically when inserted.
@@ -163,19 +163,19 @@ if: session.sim_management.incident_reason == 'lost' or session.sim_management.i
    replacement_declined to true. If device info has not been given yet,
    go to Device info first.
 
-if: session.project.sim_orders
+if: memory.project.sim_orders
 Replacements already ordered in this conversation: @memory.project.sim_orders.
 Do not order the same SIM type again. If they ask for another one "just in
 case", say it is already ordered and repeat that order's ID.
 
 ## Device info
 
-if: not session.sim_management.device_info_shared and not session.project.sim_device_info_shared
+if: not memory.sim_management.device_info_shared and not memory.project.sim_device_info_shared
 1. Invoke @block.deliver_device_info. Do not invent IMEI or serial, and do not
    only offer to share them later — the customer must hear the values from the
    tool utterance.
 
-if: session.sim_management.device_info_shared or session.project.sim_device_info_shared
+if: memory.sim_management.device_info_shared or memory.project.sim_device_info_shared
 1. Do not call get_device_info again or invent identifiers.
 2. After providing the device information, resume the unfinished part of SIM
    management that the customer interrupted: incident handling, blocking, or
@@ -187,7 +187,7 @@ steps:
 - id: device_info_gate
   noop: true
   next:
-  - if: session.sim_management.device_info_shared or session.project.sim_device_info_shared
+  - if: memory.sim_management.device_info_shared or memory.project.sim_device_info_shared
     then: END
   - else: fetch_device_info
 
