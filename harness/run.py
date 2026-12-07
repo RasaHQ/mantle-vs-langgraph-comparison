@@ -47,7 +47,7 @@ LOGS_DIR = REPO / "logs"
 LANGGRAPH_PYTHON = REPO / ".venv-langgraph" / "bin" / "python"
 
 MCP_PORT = 8001
-MANTLE_PORT = 5005
+MANTLE_PORT = int(os.environ.get("RASA_PORT", "5005"))
 LANGGRAPH_PORT = 5007
 
 
