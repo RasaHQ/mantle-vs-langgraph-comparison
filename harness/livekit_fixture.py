@@ -24,7 +24,7 @@ def exercise(root: Path):
     }
     try:
         result = subprocess.run(
-            [str(python), "-B", "-m", "agents.livekit.qualify"], cwd=root, env=env,
+            [str(python), "-B", str(root / "harness" / "livekit_fixture_worker.py")], cwd=root, env=env,
             capture_output=True, text=True, timeout=180, check=False,
         )
     except subprocess.TimeoutExpired as exc:
