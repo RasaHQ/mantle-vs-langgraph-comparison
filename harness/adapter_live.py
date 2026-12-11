@@ -23,7 +23,7 @@ RECORDED_COST = {
 }
 
 WORKERS = {
-    'agno': 'agents.agno.worker', 'crewai': 'agents.crewai.runner',
+    'agno': 'agents.agno.worker', 'crewai': 'harness.crewai_server',
     'deepagents': 'agents.deepagents.server', 'langchain': 'agents.langchain.worker',
     'livekit': 'agents.livekit.server', 'pipecat': 'harness.pipecat_worker',
     'strands': 'agents.strands.worker',

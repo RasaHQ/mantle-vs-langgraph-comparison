@@ -19,6 +19,8 @@ async def main():
         if not raw.endswith(b'\n') or len(raw) > 1048576:
             raise ValueError('Expected a bounded policy configuration')
         binding = json.loads(raw)
+        from agents.deepagents.server import restrict_sockets
+        restrict_sockets({('127.0.0.1', binding[role]['port']) for role in ('agent', 'retrieval', 'mcp')})
         os.environ['LITELLM_LOCAL_MODEL_COST_MAP'] = 'True'
         os.environ['TIKTOKEN_CACHE_DIR'] = binding['tokenizer_cache']
         import httpx

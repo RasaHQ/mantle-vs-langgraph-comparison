@@ -16,7 +16,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 async def serve(listener, binding, emit):
-    validate_binding(binding, listener.getsockname()[1])
+    from agents.deepagents.server import restrict_sockets
+    restrict_sockets(validate_binding(binding, listener.getsockname()[1]))
     os.environ.update(CREWAI_DISABLE_TELEMETRY='true', OTEL_SDK_DISABLED='true',
                       LITELLM_LOCAL_MODEL_COST_MAP='True', TIKTOKEN_CACHE_DIR=binding['tokenizer_cache'],
                       HOME=binding['scratch'], TMPDIR=binding['scratch'],

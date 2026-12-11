@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 # binding builder and fixture identifier that their worker actually accepts.
 BINDINGS = {
     "agno": {"module": "agents.agno.worker", "environment": ".venv-agno", "binding": "nested", "fixture": None},
-    "crewai": {"module": None, "environment": ".venv-crewai", "binding": None, "fixture": None},
+    "crewai": {"module": "harness.crewai_server", "environment": ".venv-crewai", "binding": "nested", "fixture": None},
     "deepagents": {"module": "agents.deepagents.server", "environment": ".venv-deepagents", "binding": "nested", "fixture": None},
     "langchain": {"module": "agents.langchain.worker", "environment": ".venv-langchain", "binding": "flat", "fixture": None},
     "livekit": {"module": "agents.livekit.server", "environment": ".venv-livekit", "binding": "flat", "fixture": None},
@@ -66,7 +66,7 @@ def main(argv=None):
         return subprocess.call(command, cwd=ROOT)
     exercise_gateway()
     spec = BINDINGS[args.framework]
-    binding_checked = args.framework in {"agno", "deepagents", "langchain", "livekit", "strands"}
+    binding_checked = args.framework in {"agno", "crewai", "deepagents", "langchain", "livekit", "strands"}
     if binding_checked:
         build_binding(args.framework, agent=(21001, "a" * 32), retrieval=(21002, "b" * 32),
                       mcp=(21003, "c" * 32), scratch=ROOT, tokenizer_cache=ROOT)
