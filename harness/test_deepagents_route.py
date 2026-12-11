@@ -3,14 +3,54 @@ import asyncio
 from contextlib import contextmanager
 from pathlib import Path
 import unittest
+from unittest.mock import patch
 
 from adapter_lifecycle import run_worker_evaluation
+from adapter_live import execute
 from agents.deepagents.server import validate_binding
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 class DeepAgentsRouteTests(unittest.TestCase):
+    def test_execution_composes_deepagents_services_offline(self):
+        events = []
+
+        @contextmanager
+        def gateway(_capability, key, *, role, admit):
+            self.assertEqual(key, 'synthetic')
+            events.append('start-' + role)
+            try:
+                yield {'agent': 21001, 'retrieval': 21002}[role]
+            finally:
+                events.append('stop-' + role)
+
+        @contextmanager
+        def mcp(_python, _capability, *, log_path):
+            events.append('start-mcp')
+            try:
+                yield 21003
+            finally:
+                events.append('stop-mcp')
+
+        async def runner(framework, **kwargs):
+            self.assertEqual(framework, 'deepagents')
+            self.assertEqual(kwargs['worker_argv'][-1], 'agents.deepagents.server')
+            self.assertNotIn('OPENAI_API_KEY', kwargs['worker_env'])
+            self.assertEqual({role: route[0] for role, route in kwargs['routes'].items()},
+                             {'agent': 21001, 'retrieval': 21002, 'mcp': 21003})
+            events.append('evaluated')
+            kwargs['record_shutdown']({'state': 'stopped'})
+
+        with patch.object(Path, 'write_text'), patch('adapter_live.os.replace'):
+            records = asyncio.run(execute('deepagents', project=ROOT, scratch=ROOT,
+                tokenizer=ROOT, log_dir=ROOT, timestamp='fixture', runs=1,
+                max_conversations=1, api_key='synthetic', gateway=gateway, mcp=mcp,
+                runner=runner, worker_python=__import__('sys').executable))
+        self.assertEqual(records, [{'state': 'stopped'}])
+        self.assertEqual(events, ['start-agent', 'start-retrieval', 'start-mcp', 'evaluated',
+                                  'stop-mcp', 'stop-retrieval', 'stop-agent'])
+
     def test_one_conversation_binding_and_shutdown(self):
         events = []
 
