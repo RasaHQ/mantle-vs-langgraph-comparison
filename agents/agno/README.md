@@ -2,7 +2,8 @@
 
 Agno uses GPT-5.2 with reasoning set to none, the shared reference skills,
 knowledge index, mock billing tools and evaluator. It records tracker events
-and token usage for each conversation.
+and token usage for each conversation. The installed pricing library is a
+date-bounded reconstruction; its prices may differ from the original run.
 
 Run `./setup.sh --adapters` to prepare the environments. Set `OPENAI_API_KEY`
 for the model and `RASA_LICENSE` for the evaluator in `.env` or the shell.

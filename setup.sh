@@ -34,11 +34,7 @@ mkenv langgraph 3.11 requirements/langgraph.lock.txt
 if [ "$adapters" = 1 ]; then
   # The offline adapter checks need pytest in .venv-rasa too (same pin as langgraph.lock.txt).
   uv pip install -p .venv-rasa/bin/python pytest==8.4.2
-  # The measured Agno SDK overrides the OpenAI version required by LiteLLM.
-  # Install the complete pinned set without resolving it again; the Agno
-  # native fixture checks this combination before the benchmark runs.
-  uv venv --allow-existing -p 3.11 .venv-agno
-  uv pip install --no-deps -p .venv-agno/bin/python -r requirements/agno.lock.txt
+  mkenv agno 3.11 requirements/agno.lock.txt
   mkenv crewai 3.11 requirements/langgraph.lock.txt requirements/crewai-sdk.txt
   mkenv langchain 3.11 requirements/langgraph.lock.txt requirements/langchain-sdk.txt
   mkenv deepagents 3.12 requirements/deepagents.lock.txt
