@@ -13,7 +13,7 @@ fd=int(sys.argv[sys.argv.index('--listener-fd')+1]); listener=socket.socket(file
 binding=json.loads(sys.stdin.readline()); assert binding['fixture']=='scripted'
 print(json.dumps({'state':'ready','profile':'fixture'}),flush=True)
 connection,_=listener.accept(); connection.sendall(b'ok'); connection.close()
-sys.stdin.read(); listener.close()
+sys.stdin.read(); listener.close(); print(json.dumps({"state":"stopped"}),flush=True)
 '''
 
 

@@ -9,52 +9,60 @@ import time
 from contextlib import contextmanager
 
 
+def read_record(stream, timeout):
+    deadline = time.monotonic() + timeout
+    data = b''
+    os.set_blocking(stream.fileno(), False)
+    with selectors.DefaultSelector() as selector:
+        selector.register(stream, selectors.EVENT_READ)
+        while b'\n' not in data:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0 or not selector.select(remaining):
+                raise TimeoutError('worker did not report its state')
+            chunk = os.read(stream.fileno(), 8193 - len(data))
+            if not chunk:
+                raise RuntimeError('worker exited before reporting its state')
+            data += chunk
+            if len(data) > 8192:
+                raise ValueError('worker state message is too large')
+    try:
+        record = json.loads(data.split(b'\n', 1)[0])
+    except (ValueError, UnicodeError) as exc:
+        raise RuntimeError('worker returned invalid state') from exc
+    if not isinstance(record, dict):
+        raise RuntimeError('worker state must be an object')
+    return record
+
+
 @contextmanager
 def worker_process(argv, binding, *, cwd, env, timeout=15):
-    """Yield (port, ready message); close stdin and reap the worker on exit.
-
-    The caller owns all gateway and MCP resources in the binding and must
-    close them after this context exits. No credential is placed in argv.
-    """
+    """Yield (port, ready); close stdin and verify the stopped worker on exit."""
     if timeout <= 0:
-        raise ValueError("timeout must be positive")
+        raise ValueError('timeout must be positive')
     with socket.socket() as listener:
-        listener.bind(("127.0.0.1", 0))
+        listener.bind(('127.0.0.1', 0))
         listener.listen()
         port = listener.getsockname()[1]
         proc = subprocess.Popen(
-            [*argv, "--listener-fd", str(listener.fileno())], cwd=cwd, env=env,
+            [*argv, '--listener-fd', str(listener.fileno())], cwd=cwd, env=env,
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
             pass_fds=(listener.fileno(),), start_new_session=True,
         )
         try:
-            proc.stdin.write((json.dumps(binding) + "\n").encode())
+            proc.stdin.write((json.dumps(binding) + '\n').encode())
             proc.stdin.flush()
-            deadline = time.monotonic() + timeout
-            line = b""
-            os.set_blocking(proc.stdout.fileno(), False)
-            with selectors.DefaultSelector() as selector:
-                selector.register(proc.stdout, selectors.EVENT_READ)
-                while b"\n" not in line:
-                    remaining = deadline - time.monotonic()
-                    if remaining <= 0 or not selector.select(remaining):
-                        raise TimeoutError("worker did not report readiness")
-                    chunk = os.read(proc.stdout.fileno(), 8193 - len(line))
-                    if not chunk:
-                        raise RuntimeError("worker exited before readiness")
-                    line += chunk
-                    if len(line) > 8192:
-                        raise ValueError("worker readiness message is too large")
-            line = line.split(b"\n", 1)[0]
-            try:
-                ready = json.loads(line)
-            except (ValueError, UnicodeError) as exc:
-                raise RuntimeError("worker returned invalid readiness") from exc
-            if not isinstance(ready, dict) or ready.get("state") != "ready":
-                raise RuntimeError("worker did not become ready")
+            ready = read_record(proc.stdout, timeout)
+            if ready.get('state') != 'ready':
+                raise RuntimeError('worker did not become ready')
             yield port, ready
+            proc.stdin.close()
+            stopped = read_record(proc.stdout, timeout)
+            if stopped.get('state') != 'stopped':
+                raise RuntimeError('worker did not report shutdown')
+            if proc.wait(timeout=timeout) != 0:
+                raise RuntimeError('worker exited unsuccessfully')
         finally:
-            if proc.stdin:
+            if proc.stdin and not proc.stdin.closed:
                 proc.stdin.close()
             try:
                 proc.wait(timeout=timeout)
