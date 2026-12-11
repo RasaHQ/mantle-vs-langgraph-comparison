@@ -8,6 +8,8 @@ import http.client
 import json
 from pathlib import Path
 import secrets
+import subprocess
+import sys
 
 from fixture_gateway import fixture_gateway
 from adapter_bindings import build_binding
@@ -51,7 +53,15 @@ def main(argv=None):
     parser.add_argument("--results-dir", type=Path, default=Path("results"))
     args = parser.parse_args(argv)
     if not args.dry_run:
-        parser.error("Adapter execution is not implemented; no model calls were made")
+        python = ROOT / ".venv-rasa" / "bin" / "python"
+        if not python.is_file():
+            parser.error("Rasa evaluator environment is missing; run ./setup.sh first")
+        command = [str(python), str(ROOT / "harness" / "adapter_live.py"), args.framework]
+        if args.smoke:
+            command.append("--smoke")
+        if args.results_dir != Path("results"):
+            command.extend(["--results-dir", str(args.results_dir)])
+        return subprocess.call(command, cwd=ROOT)
     exercise_gateway()
     spec = BINDINGS[args.framework]
     binding_checked = args.framework in {"agno", "deepagents", "langchain", "livekit", "strands"}
