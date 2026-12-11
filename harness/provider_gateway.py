@@ -11,11 +11,13 @@ MAX_REQUEST = 1024 * 1024
 
 
 @contextmanager
-def provider_gateway(capability, api_key, *, connection_factory=None):
+def provider_gateway(capability, api_key, *, role, admit, connection_factory=None):
     """Relay allowed POST routes; the worker sees only a loopback capability."""
     if (not isinstance(capability, str) or len(capability) < 24
             or not isinstance(api_key, str) or not api_key):
         raise ValueError('A gateway capability and provider key are required')
+    if role not in {'agent', 'retrieval'} or not callable(admit):
+        raise ValueError('A role and admission callback are required')
     if connection_factory is None:
         connection_factory = lambda: http.client.HTTPSConnection('api.openai.com', timeout=60)
 
@@ -44,10 +46,29 @@ def provider_gateway(capability, api_key, *, connection_factory=None):
                 if not 0 <= length <= MAX_REQUEST:
                     raise ValueError('invalid length')
                 body = self.rfile.read(length)
-                if not isinstance(json.loads(body), dict):
+                payload = json.loads(body)
+                if not isinstance(payload, dict):
                     raise ValueError('expected object')
+                allowed = ({'/v1/responses', '/v1/chat/completions'} if role == 'agent'
+                           else {'/v1/embeddings'})
+                model = 'gpt-5.2' if role == 'agent' else 'text-embedding-3-large'
+                if self.path not in allowed or payload.get('model') != model:
+                    raise ValueError('request does not match the registered route')
+                if role == 'agent':
+                    reasoning = (payload.get('reasoning', {}).get('effort')
+                                 if self.path == '/v1/responses' and isinstance(payload.get('reasoning'), dict)
+                                 else payload.get('reasoning_effort'))
+                    if reasoning != 'none':
+                        raise ValueError('request does not match the registered reasoning effort')
             except (ValueError, TypeError, UnicodeError):
                 self.fail(400)
+                return
+            try:
+                if admit(role, self.path, payload) is not True:
+                    self.fail(403)
+                    return
+            except Exception:
+                self.fail(403)
                 return
             upstream = None
             try:
