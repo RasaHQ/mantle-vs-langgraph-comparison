@@ -10,8 +10,13 @@ framework=""
 setups=()
 smoke=false
 dry=false
+value_next=false
 for arg in "$@"; do
+  # The value after an option that takes one is passed through unchanged,
+  # even when it matches a setup or framework name (e.g. --results-dir livekit).
+  if $value_next; then args+=("$arg"); value_next=false; continue; fi
   case "$arg" in
+    --results-dir|--sets|--runs|--scenario|--parallelism) args+=("$arg"); value_next=true ;;
     --smoke) smoke=true ;;
     --dry-run) dry=true; args+=("$arg") ;;
     mantle|lg|lg-high) setups+=("$arg") ;;
