@@ -103,6 +103,23 @@ class LiveWiringTests(unittest.TestCase):
         self.assertEqual(events, [('start', 'agent'), ('start', 'retrieval'), ('start', 'mcp'),
                                   'evaluate', ('stop', 'mcp'), ('stop', 'retrieval'), ('stop', 'agent')])
 
+    def test_crewai_selects_supervised_server_entry(self):
+        @contextmanager
+        def gateway(_capability, _key, *, role, admit):
+            yield {'agent': 21001, 'retrieval': 21002}[role]
+        @contextmanager
+        def mcp(_python, _capability, *, log_path):
+            yield 21003
+        async def runner(framework, **kwargs):
+            self.assertEqual(framework, 'crewai')
+            self.assertEqual(kwargs['worker_argv'][-2:], ['-m', 'harness.crewai_server'])
+            kwargs['record_shutdown']({'state': 'stopped'})
+        with TemporaryDirectory(dir=ROOT) as tmp:
+            asyncio.run(execute('crewai', project=ROOT, scratch=ROOT, tokenizer=ROOT,
+                log_dir=Path(tmp), timestamp='fixture', runs=1, max_conversations=1,
+                api_key='synthetic', gateway=gateway, mcp=mcp, runner=runner,
+                worker_python=sys.executable))
+
     def test_real_worker_socket_gateway_and_shutdown_with_scripted_responses(self):
         import socket
         from adapter_lifecycle import run_worker_evaluation
