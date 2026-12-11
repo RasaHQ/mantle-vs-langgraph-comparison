@@ -52,7 +52,15 @@ def main(argv=None):
     parser.add_argument("--results-dir", type=Path, default=Path("results"))
     args = parser.parse_args(argv)
     if not args.dry_run:
-        parser.error("Adapter execution is not implemented; no model calls were made")
+        python = ROOT / ".venv-rasa" / "bin" / "python"
+        if not python.is_file():
+            parser.error("Rasa evaluator environment is missing; run ./setup.sh first")
+        command = [str(python), str(ROOT / "harness" / "adapter_live.py"), args.framework]
+        if args.smoke:
+            command.append("--smoke")
+        if args.results_dir != Path("results"):
+            command.extend(["--results-dir", str(args.results_dir)])
+        return subprocess.call(command, cwd=ROOT)
     if args.framework == 'pipecat':
         python = ROOT / '.venv-pipecat' / 'bin' / 'python'
         if not python.is_file():

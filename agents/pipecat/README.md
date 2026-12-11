@@ -16,8 +16,9 @@ Install the pinned environments with `./setup.sh --adapters`, then run:
 The dry run checks the Pipecat and Rasa environment locks and exercises
 scripted Pipecat conversations and the evaluator over loopback without model
 calls. The smoke runs one short evaluated conversation. Smoke and full runs need
-`OPENAI_API_KEY` and `RASA_LICENSE` in `.env` or the environment and make paid
-model calls. The runner starts the mock MCP service and Pipecat worker and
+an owned mode-0600 credential file containing `OPENAI_API_KEY` and
+`RASA_LICENSE`; set `RASA_BENCH_CREDENTIAL_FILE` to its absolute path. They make
+paid model calls. The runner starts the mock MCP service and Pipecat worker and
 supplies separate loopback routes for model responses, embeddings and tools.
 
 For additional offline checks, run:
