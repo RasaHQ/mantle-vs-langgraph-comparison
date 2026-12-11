@@ -136,7 +136,7 @@ On macOS, `run.sh` keeps the machine awake with `caffeinate` while it runs. Slee
 |---|---|---|
 | Original report tables (this page and `results/README.md`) | `results/mantle`, `results/lg`, `results/lg-high` | `.venv-rasa/bin/python harness/compare.py results` rebuilds `results/README.md`; `check.sh` checks it is unchanged |
 | December repeats and the nine-framework table | `results/harness-2026-12-01/attempts.csv` | `cd results/harness-2026-12-01 && ../../.venv-rasa/bin/python verify.py` recomputes `summary.json` |
-| Adapter source that produced the nine-framework table | `agents/*`, `requirements/*` | `shasum -a 256 -c ADAPTER-SHA256SUMS` in `results/harness-2026-12-01` |
+| Adapter source that produced the nine-framework table | `agents/*`, `requirements/*` | `shasum -a 256 -c results/harness-2026-12-01/ADAPTER-SHA256SUMS` from the repository root |
 
 To compare **your own run** with the published one, run `.venv-rasa/bin/python harness/compare.py my-results` and set `my-results/README.md` beside `results/README.md`. Compare the same rows: conversations resolved of 93, scenarios resolved in all 3 runs, and cost per reliably resolved scenario. Expect run-to-run spread. Over five runs Mantle resolved 82 to 90 of 93 conversations and LangGraph 74 to 76, and the Mantle-to-LangGraph agent cost ratio ranged from 0.92× to 1.24×, mostly with OpenAI's prompt-cache share ([December repeats](results/harness-2026-12-01/README.md)).
 

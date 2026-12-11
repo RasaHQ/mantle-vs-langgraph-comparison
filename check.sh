@@ -24,7 +24,7 @@ sha256_check() {
   if command -v shasum >/dev/null; then shasum -a 256 -c "$@"; else sha256sum -c "$@"; fi
 }
 
-(cd results/harness-2026-12-01 && sha256_check --quiet ADAPTER-SHA256SUMS); result "adapter source matches results/harness-2026-12-01/ADAPTER-SHA256SUMS" $?
+sha256_check --quiet results/harness-2026-12-01/ADAPTER-SHA256SUMS; result "adapter source matches results/harness-2026-12-01/ADAPTER-SHA256SUMS" $?
 (cd results/harness-2026-12-01 && ../../.venv-rasa/bin/python -B verify.py); result "results/harness-2026-12-01/verify.py recomputes summary.json" $?
 .venv-rasa/bin/python -B harness/compare.py results >/dev/null && git diff --quiet -- results/README.md
 result "harness/compare.py rebuilds results/README.md unchanged" $?
