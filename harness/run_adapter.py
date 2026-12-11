@@ -4,8 +4,12 @@ The adapter runner is under construction. Live execution is refused until the
 metered gateway and evaluator lifecycle are implemented and tested.
 """
 import argparse
+import http.client
 import json
 from pathlib import Path
+import secrets
+
+from fixture_gateway import fixture_gateway
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -22,6 +26,22 @@ BINDINGS = {
 }
 
 
+
+def exercise_gateway():
+    """Check the shared scripted gateway; this does not exercise an adapter."""
+    capability = secrets.token_hex(24)
+    with fixture_gateway(capability, lambda path, body: {"route": path}) as port:
+        for route in ("/v1/responses", "/v1/chat/completions", "/v1/embeddings"):
+            connection = http.client.HTTPConnection("127.0.0.1", port, timeout=3)
+            try:
+                connection.request("POST", route, "{}", {"Authorization": "Bearer " + capability})
+                response = connection.getresponse()
+                data = json.loads(response.read())
+                if response.status != 200 or data.get("route") != route:
+                    raise RuntimeError("scripted gateway check failed")
+            finally:
+                connection.close()
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("framework", choices=sorted(BINDINGS))
@@ -31,10 +51,12 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if not args.dry_run:
         parser.error("Adapter execution is not implemented; no model calls were made")
+    exercise_gateway()
     spec = BINDINGS[args.framework]
     print(json.dumps({"framework": args.framework, "worker": spec,
                       "mode": "plan-only", "provider_calls": 0,
-                      "fixture_exercised": False, "runner_ready": False,
+                      "shared_gateway_fixture_exercised": True, "adapter_fixture_exercised": False,
+                      "runner_ready": False,
                       "smoke": args.smoke, "results_dir": str(args.results_dir)}, indent=2))
     return 0
 
