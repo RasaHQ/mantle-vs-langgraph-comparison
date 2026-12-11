@@ -66,7 +66,10 @@ def main(argv=None):
             binding(agent=(21001, "a" * 32), retrieval=(21002, "b" * 32),
                     mcp=(21003, "c" * 32), scratch=Path(scratch), tokenizer_cache=Path(scratch),
                     listener_port=21004)
-            exercise_fixture(ROOT / spec["environment"] / "bin" / "python", scratch=scratch)
+            try:
+                exercise_fixture(ROOT / spec["environment"] / "bin" / "python", scratch=scratch)
+            except RuntimeError as exc:
+                parser.exit(1, f"{exc}\n")
         fixture_exercised = True
     print(json.dumps({"framework": args.framework, "worker": spec,
                       "mode": "plan-only", "provider_calls": 0,

@@ -3,11 +3,14 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 from adapter_bindings import build_binding
 from agents.agno.worker import validate_binding
-
-ROOT = Path(__file__).resolve().parents[1]
 
 
 def binding(*, agent, retrieval, mcp, scratch, tokenizer_cache, listener_port, max_conversations=93):
@@ -20,7 +23,9 @@ def binding(*, agent, retrieval, mcp, scratch, tokenizer_cache, listener_port, m
 
 def exercise_fixture(python, *, scratch, timeout=180):
     """Run the native scripted diagnostic, which denies socket access itself."""
-    python = Path(python).resolve(strict=True)
+    python = Path(python).absolute()
+    if not python.is_file():
+        raise RuntimeError('Agno environment is missing; run ./setup.sh --adapters')
     scratch = Path(scratch).resolve(strict=True)
     if not scratch.is_dir():
         raise ValueError('scratch must be a directory')
