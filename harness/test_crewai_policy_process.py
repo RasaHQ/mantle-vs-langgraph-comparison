@@ -27,6 +27,14 @@ class PolicyProcessTests(unittest.IsolatedAsyncioTestCase):
                 with self.assertRaises(RuntimeError):
                     await child.exchange({})
 
+    async def test_timeout_prevents_reusing_a_desynchronised_stream(self):
+        script = 'import sys,time\nsys.stdin.readline()\ntime.sleep(.15)'
+        async with policy_process([sys.executable, '-c', script], cwd=ROOT, env=dict(os.environ), timeout=.1) as child:
+            with self.assertRaises(asyncio.TimeoutError):
+                await child.exchange({})
+            with self.assertRaises(RuntimeError):
+                await child.exchange({})
+
 
 if __name__ == '__main__':
     unittest.main()
