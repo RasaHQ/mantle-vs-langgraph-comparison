@@ -25,7 +25,7 @@ def exercise_fixture(python, *, scratch, timeout=180):
     if not scratch.is_dir():
         raise ValueError('scratch must be a directory')
     env = {'PATH': os.defpath, 'HOME': str(scratch), 'TMPDIR': str(scratch),
-           'PYTHONDONTWRITEBYTECODE': '1', 'PYTHONPATH': str(ROOT / 'agents') + os.pathsep + str(ROOT)}
+           'PYTHONDONTWRITEBYTECODE': '1', 'PYTHONPATH': str(ROOT / 'agents' / 'langgraph_native') + os.pathsep + str(ROOT)}
     result = subprocess.run([str(python), '-B', '-m', 'agents.agno.qualify'], cwd=ROOT,
                             env=env, capture_output=True, text=True, timeout=timeout, check=True)
     receipt = json.loads(result.stdout)
