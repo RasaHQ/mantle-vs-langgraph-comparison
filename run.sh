@@ -32,7 +32,7 @@ case "$framework" in
       echo "Run adapters separately from stock setups." >&2; exit 2
     fi
     if $smoke; then args+=(--smoke); fi
-    exec python3 harness/run_adapter.py "$framework" "${args[@]}"
+    exec python3 harness/run_adapter.py "$framework" ${args[@]+"${args[@]}"}
     ;;
 esac
 [ -x .venv-rasa/bin/python ] || { echo "Run ./setup.sh first." >&2; exit 1; }
@@ -44,6 +44,6 @@ if $smoke; then
 fi
 # Keep macOS awake during long evaluations.
 if command -v caffeinate >/dev/null; then
-  exec caffeinate -i .venv-rasa/bin/python harness/run.py "${setups[@]}" "${args[@]}"
+  exec caffeinate -i .venv-rasa/bin/python harness/run.py "${setups[@]}" ${args[@]+"${args[@]}"}
 fi
-exec .venv-rasa/bin/python harness/run.py "${setups[@]}" "${args[@]}"
+exec .venv-rasa/bin/python harness/run.py "${setups[@]}" ${args[@]+"${args[@]}"}

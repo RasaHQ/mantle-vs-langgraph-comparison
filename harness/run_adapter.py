@@ -13,6 +13,7 @@ import sys
 
 from fixture_gateway import fixture_gateway
 from adapter_bindings import build_binding
+from run import prepare_environment
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -53,6 +54,7 @@ def main(argv=None):
     parser.add_argument("--results-dir", type=Path, default=Path("results"))
     args = parser.parse_args(argv)
     if not args.dry_run:
+        prepare_environment()
         python = ROOT / ".venv-rasa" / "bin" / "python"
         if not python.is_file():
             parser.error("Rasa evaluator environment is missing; run ./setup.sh first")
