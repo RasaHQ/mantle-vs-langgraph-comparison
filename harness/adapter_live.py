@@ -129,7 +129,8 @@ def main():
         root = Path(directory).resolve()
         project, scratch, tokenizer = (root / name for name in ('project', 'scratch', 'tokenizer'))
         for path in (project, scratch, tokenizer): path.mkdir()
-        seed_tokenizer(tokenizer, [worker_python, Path(sys.executable)])
+        if args.framework in {'agno', 'crewai', 'langchain', 'livekit', 'strands'}:
+            seed_tokenizer(tokenizer, [worker_python, Path(sys.executable)])
         stage(project, ['order_status_happy_path'] if args.smoke else None)
         records = asyncio.run(execute(args.framework, project=project, scratch=scratch,
             tokenizer=tokenizer, log_dir=log_dir, timestamp=timestamp, runs=runs,
