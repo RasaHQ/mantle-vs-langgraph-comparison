@@ -41,8 +41,17 @@ def exercise(python):
         raise RuntimeError('LangChain environment does not match requirements/langchain.lock.txt')
     if installed['python'][:2] != [3, 12]:
         raise RuntimeError('LangChain environment requires Python 3.12')
-    result = subprocess.run([str(python), '-B', '-m', 'unittest', '-v',
-                             'agents.langchain.test_turn_bound'],
+    # The scripted policy tests need no network at all. Refuse socket use in
+    # the child even if an SDK or a future test accidentally tries to call out.
+    guarded_test = '''import runpy, sys
+def deny(event, args):
+    if event in {"socket.connect", "socket.sendto", "socket.getaddrinfo"}:
+        raise RuntimeError("Network is disabled in the LangChain fixture")
+sys.addaudithook(deny)
+sys.argv = ["unittest", "-v", "agents.langchain.test_turn_bound"]
+runpy.run_module("unittest", run_name="__main__")
+'''
+    result = subprocess.run([str(python), '-B', '-c', guarded_test],
                             cwd=ROOT, env=env, text=True, capture_output=True, timeout=90)
     if result.returncode or 'Ran 2 tests' not in result.stderr or 'OK' not in result.stderr:
         raise RuntimeError('LangChain scripted turn-bound fixture failed:\n' + result.stderr[-4000:])
