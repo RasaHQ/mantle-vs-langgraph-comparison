@@ -9,11 +9,23 @@ import unittest
 from unittest.mock import patch
 from hashlib import sha256
 
-from adapter_live import execute, seed_tokenizer, TOKENIZER_NAME
+from adapter_live import cohort_size, execute, seed_tokenizer, TOKENIZER_NAME
+from run import stage
 
 ROOT = Path(__file__).resolve().parents[1]
 
 class LiveWiringTests(unittest.TestCase):
+    def test_staged_cohort_fits_worker_sender_limit(self):
+        with TemporaryDirectory(dir=ROOT) as tmp:
+            project = Path(tmp)
+            stage(project, None)
+            self.assertEqual(cohort_size(project, 3), 93)
+            (project / 'eval' / 'scenarios' / 'extra.yml').write_text('fixture')
+            with self.assertRaisesRegex(ValueError, '96'):
+                cohort_size(project, 3)
+            stage(project, ['order_status_happy_path'])
+            self.assertEqual(cohort_size(project, 1), 1)
+
     def test_tokenizer_preflight_verifies_installed_bytes(self):
         with TemporaryDirectory(dir=ROOT) as tmp:
             root = Path(tmp)

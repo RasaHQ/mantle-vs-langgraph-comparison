@@ -64,6 +64,14 @@ def seed_tokenizer(cache, interpreters):
     raise RuntimeError('Verified cl100k tokenizer is missing from the installed environments; run setup first')
 
 
+def cohort_size(project, runs):
+    """Bind worker capacity to the staged scenario/repeat coordinates."""
+    count = len(list((Path(project) / 'eval' / 'scenarios').glob('*.yml'))) * runs
+    if not 1 <= count <= 93:
+        raise ValueError(f'Expected 1 to 93 staged conversations, got {count}')
+    return count
+
+
 async def execute(framework, *, project, scratch, tokenizer, log_dir, timestamp, runs,
                   max_conversations, api_key, evaluate=None, mcp=mock_mcp,
                   gateway=provider_gateway, runner=run_worker_evaluation, worker_python=None,
@@ -132,9 +140,10 @@ def main():
         if args.framework in {'agno', 'crewai', 'langchain', 'livekit', 'strands'}:
             seed_tokenizer(tokenizer, [worker_python, Path(sys.executable)])
         stage(project, ['order_status_happy_path'] if args.smoke else None)
+        conversations = cohort_size(project, runs)
         records = asyncio.run(execute(args.framework, project=project, scratch=scratch,
             tokenizer=tokenizer, log_dir=log_dir, timestamp=timestamp, runs=runs,
-            max_conversations=1 if args.smoke else 93, api_key=os.environ['OPENAI_API_KEY']))
+            max_conversations=conversations, api_key=os.environ['OPENAI_API_KEY']))
         source = project / 'eval' / 'results' / timestamp
         if not source.is_dir():
             raise RuntimeError('Evaluator produced no results')
