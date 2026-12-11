@@ -12,7 +12,9 @@ def exercise(python):
     This validates adapter behavior, but does not prove the worker lifecycle or
     an evaluator run. Those are owned by the shared runner.
     """
-    python = Path(python).resolve()
+    # Keep the virtualenv executable path: resolving its symlink discards the
+    # environment and imports packages from the base interpreter instead.
+    python = Path(os.path.abspath(python))
     if not python.is_file():
         raise RuntimeError('Install the LangChain environment with ./setup.sh --adapters')
     env = {'PATH': os.defpath, 'PYTHONPATH': os.pathsep.join((str(ROOT), str(ROOT / 'agents/langgraph_native'))),
