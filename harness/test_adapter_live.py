@@ -39,3 +39,40 @@ class LiveWiringTests(unittest.TestCase):
         self.assertEqual(result, [{'state': 'stopped'}])
         self.assertEqual(events, [('start', 'agent'), ('start', 'retrieval'), ('start', 'mcp'),
                                   'evaluate', ('stop', 'mcp'), ('stop', 'retrieval'), ('stop', 'agent')])
+
+    def test_real_worker_socket_gateway_and_shutdown_with_scripted_responses(self):
+        import socket
+        from adapter_lifecycle import run_worker_evaluation
+        from fixture_gateway import fixture_gateway
+        program = r'''
+import http.client,json,socket,sys
+listener=socket.socket(fileno=int(sys.argv[-1])); binding=json.loads(sys.stdin.readline())
+conn=http.client.HTTPConnection('127.0.0.1',binding['gateway_port'],timeout=3)
+conn.request('POST','/v1/chat/completions','{}',{'Authorization':'Bearer '+binding['capability']})
+assert conn.getresponse().status == 200
+conn.close(); print(json.dumps({'state':'ready'}),flush=True)
+client,_=listener.accept(); client.sendall(b'fixture'); client.close()
+sys.stdin.read(); listener.close(); print(json.dumps({'state':'stopped','conversations':1}),flush=True)
+'''
+        @contextmanager
+        def gateway(capability, _key, *, role, admit):
+            with fixture_gateway(capability, lambda path, body: {'fixture': role}) as port:
+                yield port
+        @contextmanager
+        def mcp(_python, _cap, *, log_path):
+            # This test exercises the controller/worker path; MCP is tested separately.
+            with socket.socket() as sock:
+                sock.bind(('127.0.0.1', 0)); sock.listen()
+                yield sock.getsockname()[1]
+        async def evaluator(_framework, _project, url, _timestamp, _runs):
+            port = int(url.rsplit(':', 1)[1])
+            with socket.create_connection(('127.0.0.1', port), timeout=3) as client:
+                self.assertEqual(client.recv(20), b'fixture')
+        async def runner(framework, **kwargs):
+            kwargs['worker_argv'] = [sys.executable, '-c', program]
+            await run_worker_evaluation(framework, **kwargs)
+        with TemporaryDirectory(dir=ROOT) as tmp:
+            result = asyncio.run(execute('langchain', project=ROOT, scratch=ROOT, tokenizer=ROOT,
+                log_dir=Path(tmp), timestamp='fixture', runs=1, max_conversations=1, api_key='synthetic',
+                evaluate=evaluator, gateway=gateway, mcp=mcp, runner=runner, worker_python=sys.executable))
+            self.assertEqual(result, [{'state': 'stopped', 'conversations': 1}])

@@ -32,6 +32,6 @@ async def run_worker_evaluation(framework, *, worker_argv, worker_env, root,
                             scratch=scratch, tokenizer_cache=tokenizer_cache,
                             max_conversations=max_conversations)
     with worker(worker_argv, binding, cwd=Path(root), env=worker_env,
-                on_stopped=record_shutdown) as (port, _ready):
+                timeout=180, on_stopped=record_shutdown) as (port, _ready):
         await evaluate(framework, Path(project), f'http://127.0.0.1:{port}',
                        timestamp, runs)
