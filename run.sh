@@ -11,6 +11,12 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
+case "${1:-}" in
+  agno|crewai|deepagents|langchain|livekit|pipecat|strands)
+    exec python3 harness/run_adapter.py "$@"
+    ;;
+esac
+
 [ -x .venv-rasa/bin/python ] || { echo "Run ./setup.sh first." >&2; exit 1; }
 if [ "${1:-}" = "--smoke" ]; then
   shift
