@@ -58,10 +58,15 @@ def main(argv=None):
     if binding_checked:
         build_binding(args.framework, agent=(21001, "a" * 32), retrieval=(21002, "b" * 32),
                       mcp=(21003, "c" * 32), scratch=ROOT, tokenizer_cache=ROOT)
+    fixture_result = None
+    if args.framework == "langchain":
+        from langchain_fixture import exercise
+        fixture_result = exercise(ROOT / spec["environment"] / "bin" / "python")
     print(json.dumps({"framework": args.framework, "worker": spec,
                       "mode": "plan-only", "provider_calls": 0,
                       "shared_gateway_fixture_exercised": True, "binding_shape_checked": binding_checked,
-                      "adapter_fixture_exercised": False,
+                      "adapter_fixture_exercised": fixture_result is not None,
+                      "adapter_fixture": fixture_result,
                       "runner_ready": False,
                       "smoke": args.smoke, "results_dir": str(args.results_dir)}, indent=2))
     return 0
