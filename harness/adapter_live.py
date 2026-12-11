@@ -94,6 +94,9 @@ def main():
     parser.add_argument('--smoke', action='store_true')
     parser.add_argument('--results-dir', type=Path)
     args = parser.parse_args()
+    # Acquisition stays closed until the registered unit admission and native
+    # request/shutdown qualification are bound to this CLI.
+    parser.error('Live acquisition requires qualified durable unit admission')
     worker_python = REPO / ('.venv-' + args.framework) / 'bin' / 'python'
     if not worker_python.is_file():
         parser.error(f'{worker_python} is missing; run ./setup.sh --adapters')

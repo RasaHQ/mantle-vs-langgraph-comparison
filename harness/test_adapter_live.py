@@ -2,6 +2,7 @@ import asyncio
 from contextlib import contextmanager
 from pathlib import Path
 import sys
+import subprocess
 from tempfile import TemporaryDirectory
 import unittest
 
@@ -10,6 +11,14 @@ from adapter_live import execute
 ROOT = Path(__file__).resolve().parents[1]
 
 class LiveWiringTests(unittest.TestCase):
+    def test_live_cli_refuses_before_loading_credentials(self):
+        result = subprocess.run([sys.executable, str(ROOT / 'harness' / 'adapter_live.py'),
+                                 'langchain', '--smoke'], cwd=ROOT,
+                                env={'PATH': '/usr/bin:/bin', 'PYTHONDONTWRITEBYTECODE': '1'},
+                                capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('qualified durable unit admission', result.stderr)
+
     def test_services_route_worker_and_shutdown_without_keys(self):
         events = []
         @contextmanager
