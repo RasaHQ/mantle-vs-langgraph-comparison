@@ -25,7 +25,7 @@ class ProviderGatewayTests(unittest.TestCase):
                               connection_factory=lambda: Connection(calls)) as port:
             for capability, expected in [('wrong', 401), (key, 200)]:
                 conn = http.client.HTTPConnection('127.0.0.1', port, timeout=2)
-                conn.request('POST', '/v1/responses', '{"model": "gpt-5.2"}', {'Authorization': 'Bearer ' + capability})
+                conn.request('POST', '/v1/responses', '{"model": "gpt-5.2", "reasoning": {"effort": "none"}}', {'Authorization': 'Bearer ' + capability})
                 response = conn.getresponse()
                 self.assertEqual(response.status, expected)
                 data = response.read()
@@ -49,4 +49,19 @@ class ProviderGatewayTests(unittest.TestCase):
                 self.assertEqual(response.status, expected)
                 response.read()
                 conn.close()
+        self.assertEqual(calls, [])
+
+    def test_refuses_agent_request_with_unregistered_reasoning(self):
+        calls = []
+        with provider_gateway('x' * 32, 'fixture-key', role='agent',
+                              admit=lambda *_: True,
+                              connection_factory=lambda: Connection(calls)) as port:
+            conn = http.client.HTTPConnection('127.0.0.1', port, timeout=2)
+            conn.request('POST', '/v1/responses',
+                         '{"model":"gpt-5.2","reasoning":{"effort":"high"}}',
+                         {'Authorization': 'Bearer ' + 'x' * 32})
+            response = conn.getresponse()
+            self.assertEqual(response.status, 400)
+            response.read()
+            conn.close()
         self.assertEqual(calls, [])
