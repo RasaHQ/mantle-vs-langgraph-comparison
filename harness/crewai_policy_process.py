@@ -74,12 +74,12 @@ class PolicyProcess:
 
 
 @asynccontextmanager
-async def policy_process(argv, *, cwd, env, timeout=15, require_receipt=False):
+async def policy_process(argv, *, cwd, env, timeout=15, require_receipt=False, stderr=None):
     if timeout <= 0:
         raise ValueError("Expected a positive timeout")
     process = await asyncio.create_subprocess_exec(
         *argv, cwd=cwd, env=env, stdin=asyncio.subprocess.PIPE,
-        stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL,
+        stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL if stderr is None else stderr,
         start_new_session=True, limit=1048577,
     )
     owner = PolicyProcess(process, timeout, require_receipt)

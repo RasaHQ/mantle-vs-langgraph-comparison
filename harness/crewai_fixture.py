@@ -63,6 +63,7 @@ def main():
                TMPDIR=str(scratch))
     records = []
     with ExitStack() as stack:
+        worker_log = stack.enter_context((scratch / 'worker.log').open('x', encoding='utf-8'))
         ports = {role: stack.enter_context(fixture_gateway(tokens[role], response))
                  for role in ('agent', 'retrieval')}
         ports['mcp'] = stack.enter_context(mock_mcp(str(policy), tokens['mcp'], log_path=scratch / 'mcp.log'))
@@ -72,7 +73,7 @@ def main():
                                 tokenizer_cache=str(scratch), max_conversations=1)
         port, ready = stack.enter_context(worker_process(
             [str(sdk), '-B', '-m', 'harness.crewai_server'], binding, cwd=ROOT,
-            env=env, timeout=90, on_stopped=records.append))
+            env=env, timeout=90, on_stopped=records.append, stderr=worker_log))
         sender = 'fixture-conversation'
         start = request(port, '/webhooks/rest/webhook', {'sender': sender, 'message': '/session_start'})
         turn = request(port, '/webhooks/rest/webhook', {'sender': sender, 'message': 'Hello'})

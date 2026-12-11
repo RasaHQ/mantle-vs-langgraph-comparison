@@ -31,7 +31,8 @@ async def serve(listener, binding, emit):
     child_env['PYTHONPATH'] = os.pathsep.join((str(ROOT), str(ROOT / 'agents/langgraph_native')))
     argv = [binding['policy_python'], '-B', '-m', 'harness.crewai_policy_worker']
     usage, observations, senders = {}, defaultdict(list), set()
-    async with policy_process(argv, cwd=ROOT, env=child_env, timeout=60, require_receipt=True) as child:
+    async with policy_process(argv, cwd=ROOT, env=child_env, timeout=60, require_receipt=True,
+                              stderr=sys.stderr) as child:
         ready = await child.exchange(binding)
         if ready != {'state': 'ready'}:
             raise RuntimeError('Policy process did not report readiness')
