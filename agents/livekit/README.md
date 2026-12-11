@@ -1,14 +1,11 @@
 # LiveKit Agents
 
-The text agent uses a roomless LiveKit `AgentSession` with GPT-5.2 and reasoning effort `none`. Native tool callbacks use the active stock conversation policy. The session accepts Responses traffic through its assigned numeric loopback gateway. Each evaluator sender has its own LiveKit session and model client.
+The text agent uses a roomless LiveKit `AgentSession` with GPT-5.2 and reasoning effort `none`. Native tool callbacks use the stock conversation policy. Each evaluator sender has its own session and model client; no media or room service is started.
 
-The benchmark controller supplies the stock configuration, REST evaluator transport, release and budget admission callback, and metered engine usage. It runs the stock simulator and judge and supplies the stock knowledge index and mock tools to the shared reference policy. The LiveKit worker records native replies and tool calls in the shared tracker without starting media or room services.
+Run `./setup.sh --adapters` to install the pinned Python 3.12 dependencies. Then run `./run.sh livekit --dry-run` to exercise the native scripted fixture without provider calls. The fixture runs five scenarios and checks the worker's response and tool behavior.
 
-Install from a resolved lock for `requirements/livekit.in` in a dedicated Python 3.12 environment. The controller can import `stock_livekit_app` from `agents.livekit.worker` and use the existing harness to stage and score stock scenarios.
+`./run.sh livekit --smoke` runs one short conversation. Set `OPENAI_API_KEY` and `RASA_LICENSE` in your environment or in `.env` before running it. Use `./run.sh livekit` for the full evaluation.
 
-The native process entry is `python -B -m agents.livekit.server --listener-fd FD`.
-Pass an inherited listening IPv4 loopback socket and one newline-terminated
-binding on standard input. The binding supplies the owned agent and retrieval
-gateway ports and capabilities, the mock MCP port and token, a tokenizer
-cache, and a scratch directory. The process closes on standard input EOF.
-The stock evaluator controls concurrency across independently owned senders. The evaluator registers the `livekit` engine in its own process.
+The worker receives separate loopback routes for model requests, retrieval and mock tools, plus scratch and tokenizer-cache directories. The shared evaluator starts the stock simulator and judge and records the resulting conversations.
+
+Run the offline checks with `./check.sh`.

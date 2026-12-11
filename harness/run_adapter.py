@@ -14,6 +14,7 @@ from tempfile import TemporaryDirectory
 from fixture_gateway import fixture_gateway
 from adapter_bindings import build_binding
 from deepagents_fixture import exercise_deepagents
+from livekit_fixture import exercise as exercise_livekit
 from run import prepare_environment
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -25,7 +26,7 @@ BINDINGS = {
     "crewai": {"module": None, "environment": ".venv-crewai", "binding": None, "fixture": None},
     "deepagents": {"module": "agents.deepagents.server", "environment": ".venv-deepagents", "binding": "nested", "fixture": None},
     "langchain": {"module": "agents.langchain.worker", "environment": ".venv-langchain", "binding": "flat", "fixture": None},
-    "livekit": {"module": "agents.livekit.server", "environment": ".venv-livekit", "binding": "flat", "fixture": None},
+    "livekit": {"module": "agents.livekit.server", "environment": ".venv-livekit", "binding": "flat", "fixture": "agents.livekit.qualify"},
     "pipecat": {"module": "agents.pipecat.server", "environment": ".venv-pipecat", "binding": "file", "fixture": None},
     "strands": {"module": "agents.strands.worker", "environment": ".venv-strands", "binding": "flat", "fixture": None},
 }
@@ -96,6 +97,12 @@ def main(argv=None):
             except RuntimeError as exc:
                 parser.exit(1, f"{exc}\n")
         fixture_exercised = True
+    elif args.framework == "livekit":
+        try:
+            fixture_report["adapter_fixture"] = exercise_livekit(ROOT)
+        except RuntimeError as error:
+            parser.error(str(error))
+        fixture_exercised = fixture_report["adapter_fixture"] is not None
     print(json.dumps({"framework": args.framework, "worker": spec,
                       "mode": "plan-only", "provider_calls": 0,
                       "shared_gateway_fixture_exercised": True, "binding_shape_checked": binding_checked,
