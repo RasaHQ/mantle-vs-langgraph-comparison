@@ -12,6 +12,7 @@ from contextlib import contextmanager
 def read_record(stream, timeout):
     deadline = time.monotonic() + timeout
     data = b''
+    limit = 4 * 1024 * 1024  # shutdown receipts can include usage for every conversation
     os.set_blocking(stream.fileno(), False)
     with selectors.DefaultSelector() as selector:
         selector.register(stream, selectors.EVENT_READ)
@@ -19,11 +20,11 @@ def read_record(stream, timeout):
             remaining = deadline - time.monotonic()
             if remaining <= 0 or not selector.select(remaining):
                 raise TimeoutError('worker did not report its state')
-            chunk = os.read(stream.fileno(), 8193 - len(data))
+            chunk = os.read(stream.fileno(), min(65536, limit + 1 - len(data)))
             if not chunk:
                 raise RuntimeError('worker exited before reporting its state')
             data += chunk
-            if len(data) > 8192:
+            if len(data) > limit:
                 raise ValueError('worker state message is too large')
     try:
         record = json.loads(data.split(b'\n', 1)[0])

@@ -8,6 +8,7 @@ import http.client
 import json
 from pathlib import Path
 import secrets
+import subprocess
 from tempfile import TemporaryDirectory
 
 from fixture_gateway import fixture_gateway
@@ -52,7 +53,15 @@ def main(argv=None):
     parser.add_argument("--results-dir", type=Path, default=Path("results"))
     args = parser.parse_args(argv)
     if not args.dry_run:
-        parser.error("Adapter execution is not implemented; no model calls were made")
+        python = ROOT / ".venv-rasa" / "bin" / "python"
+        if not python.is_file():
+            parser.error("Rasa evaluator environment is missing; run ./setup.sh first")
+        command = [str(python), str(ROOT / "harness" / "adapter_live.py"), args.framework]
+        if args.smoke:
+            command.append("--smoke")
+        if args.results_dir != Path("results"):
+            command.extend(["--results-dir", str(args.results_dir)])
+        return subprocess.call(command, cwd=ROOT)
     exercise_gateway()
     spec = BINDINGS[args.framework]
     binding_checked = args.framework in {"agno", "deepagents", "langchain", "livekit", "strands"}
@@ -77,7 +86,8 @@ def main(argv=None):
                       "adapter_fixture_exercised": fixture_exercised,
                       "runner_ready": False,
                       "smoke": args.smoke, "results_dir": str(args.results_dir)}, indent=2))
-    return 0
+    # A plan without the framework fixture is not a passing dry run.
+    return 0 if fixture_exercised else 1
 
 
 if __name__ == "__main__":
