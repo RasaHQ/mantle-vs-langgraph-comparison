@@ -19,6 +19,8 @@ def exercise(root: Path):
         "PATH": str(python.parent) + os.pathsep + "/usr/bin:/bin",
         "PYTHONPATH": os.pathsep.join((str(root), str(root / "agents" / "langgraph_native"))),
         "PYTHONDONTWRITEBYTECODE": "1",
+        "TMPDIR": str(python.parent.parent),
+        "XDG_CACHE_HOME": str(python.parent.parent),
     }
     try:
         result = subprocess.run(
