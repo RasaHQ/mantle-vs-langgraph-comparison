@@ -20,6 +20,7 @@ class FixtureBoundaryTest(unittest.TestCase):
                 self.assertEqual(livekit_fixture.exercise(root)['sample_count'], 5)
                 env = child.call_args.kwargs['env']
                 self.assertNotIn('OPENAI_API_KEY', env)
+                self.assertEqual(env['LITELLM_LOCAL_MODEL_COST_MAP'], 'True')
                 self.assertEqual(env['TMPDIR'], str(root / '.venv-livekit'))
             with patch('subprocess.run', return_value=SimpleNamespace(returncode=0, stdout='{}')):
                 with self.assertRaises(RuntimeError):
