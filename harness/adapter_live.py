@@ -56,8 +56,11 @@ def credentials():
 
 async def execute(framework, *, project, scratch, tokenizer, log_dir, timestamp, runs,
                   max_conversations, api_key, evaluate=None, mcp=mock_mcp,
-                  gateway=provider_gateway, runner=run_worker_evaluation, worker_python=None):
+                  gateway=provider_gateway, runner=run_worker_evaluation, worker_python=None,
+                  admit_request=None):
     """Launch loopback services, a native worker and the stock evaluator."""
+    if not callable(admit_request):
+        raise PermissionError('A qualified request admission callback is required')
     caps = {name: secrets.token_hex(24) for name in ('agent', 'retrieval', 'mcp')}
     python = Path(worker_python) if worker_python is not None else REPO / ('.venv-' + framework) / 'bin' / 'python'
     if not python.is_file():
@@ -75,7 +78,7 @@ async def execute(framework, *, project, scratch, tokenizer, log_dir, timestamp,
         os.replace(temporary, shutdown_file)
     with ExitStack() as stack:
         ports = {role: stack.enter_context(gateway(caps[role], api_key, role=role,
-                    admit=lambda *_: True)) for role in ('agent', 'retrieval')}
+                    admit=admit_request)) for role in ('agent', 'retrieval')}
         ports['mcp'] = stack.enter_context(mcp(sys.executable, caps['mcp'], log_path=log_dir / 'mcp.log'))
         kwargs = dict(worker_argv=[str(python), '-B', '-m', WORKERS[framework]], worker_env=env,
                       root=REPO, project=project, timestamp=timestamp, runs=runs,
@@ -94,7 +97,8 @@ def main():
     parser.add_argument('--smoke', action='store_true')
     parser.add_argument('--results-dir', type=Path)
     args = parser.parse_args()
-    parser.error('Live execution requires durable request admission and accounting')
+    # Acquisition stays closed until request admission and shutdown are qualified.
+    parser.error('Live acquisition requires qualified durable unit admission')
     worker_python = REPO / ('.venv-' + args.framework) / 'bin' / 'python'
     if not worker_python.is_file():
         parser.error(f'{worker_python} is missing; run ./setup.sh --adapters')
