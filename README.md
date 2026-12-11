@@ -89,7 +89,7 @@ git clone https://github.com/RasaHQ/mantle-vs-langgraph-comparison
 cd mantle-vs-langgraph-comparison
 ./setup.sh          # creates .venv-rasa and .venv-langgraph from requirements/*.lock.txt
 export OPENAI_API_KEY=...   # your own key, from your own environment
-export RASA_LICENSE=...     # your own Rasa Pro licence
+export RASA_LICENSE=...     # your own Rasa Pro license
 ./run.sh --smoke    # optional: one short conversation per setup, results in logs/smoke
 ./run.sh --results-dir my-results   # full benchmark into my-results/, then writes my-results/README.md
 ```
