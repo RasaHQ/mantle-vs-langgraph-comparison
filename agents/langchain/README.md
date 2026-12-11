@@ -13,9 +13,9 @@ its patch version when reproducing the recorded environment.
 
 The dry run checks the local scripted gateway and binding, then runs the
 LangChain policy's two scripted turn-bound tests. It makes no provider calls;
-it does not exercise the worker or evaluator. The current smoke command
-refuses before making a model call. A live run needs `OPENAI_API_KEY` and
-`RASA_LICENSE` in the environment or `.env`.
+it does not exercise the worker or evaluator. The smoke command runs one
+short conversation. A smoke or full run needs `OPENAI_API_KEY` and
+`RASA_LICENSE` in the environment or `.env` and calls paid providers.
 
 The worker accepts separate loopback model, retrieval and mock-tool routes,
 with a capability for each route and local scratch and tokenizer directories.
