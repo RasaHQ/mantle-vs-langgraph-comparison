@@ -6,12 +6,36 @@ import subprocess
 import shutil
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
+from hashlib import sha256
 
-from adapter_live import execute
+from adapter_live import execute, seed_tokenizer, TOKENIZER_NAME
 
 ROOT = Path(__file__).resolve().parents[1]
 
 class LiveWiringTests(unittest.TestCase):
+    def test_tokenizer_preflight_verifies_installed_bytes(self):
+        with TemporaryDirectory(dir=ROOT) as tmp:
+            root = Path(tmp)
+            python = root / 'bin' / 'python'
+            python.parent.mkdir()
+            python.touch()
+            source = root / 'site' / TOKENIZER_NAME
+            source.parent.mkdir()
+            source.write_bytes(b'fixture-tokenizer')
+            cache = root / 'cache'
+            cache.mkdir()
+            class Result:
+                returncode = 0
+                stdout = str(source)
+            with patch('adapter_live.subprocess.run', return_value=Result()), \
+                 patch('adapter_live.TOKENIZER_SHA256', sha256(b'fixture-tokenizer').hexdigest()):
+                seed_tokenizer(cache, [python])
+                self.assertEqual((cache / TOKENIZER_NAME).read_bytes(), b'fixture-tokenizer')
+                source.write_bytes(b'altered')
+                with self.assertRaisesRegex(RuntimeError, 'Verified cl100k tokenizer'):
+                    seed_tokenizer(cache, [python])
+
     def test_adapter_command_refuses_no_key_without_writing(self):
         env = {'PATH': '/usr/bin:/bin', 'PYTHONDONTWRITEBYTECODE': '1'}
         with TemporaryDirectory(dir=ROOT) as tmp:
@@ -52,6 +76,7 @@ class LiveWiringTests(unittest.TestCase):
         async def runner(framework, **kwargs):
             self.assertEqual(framework, 'langchain')
             self.assertNotIn('OPENAI_API_KEY', kwargs['worker_env'])
+            self.assertEqual(kwargs['worker_env']['MCP_BANKING_TOKEN'], kwargs['routes']['mcp'][1])
             self.assertEqual({k: v[0] for k, v in kwargs['routes'].items()},
                              {'agent': 21001, 'retrieval': 21002, 'mcp': 21003})
             events.append('evaluate')
