@@ -23,10 +23,13 @@ def build_binding(framework, *, agent, retrieval, mcp, scratch, tokenizer_cache,
             raise ValueError('Expected existing absolute directories')
         paths.append(str(path))
     if framework in {'langchain', 'livekit', 'strands'}:
-        return {'gateway_port': agent[0], 'capability': agent[1],
+        binding = {'gateway_port': agent[0], 'capability': agent[1],
                 'retrieval_port': retrieval[0], 'retrieval_key': retrieval[1],
                 'mcp_port': mcp[0], 'mcp_token': mcp[1],
                 'scratch': paths[0], 'tokenizer_cache': paths[1]}
+        if framework == 'livekit':
+            binding['max_conversations'] = max_conversations
+        return binding
     if framework == 'agno':
         return {'agent': {'port': agent[0], 'capability': agent[1]},
                 'retrieval': {'port': retrieval[0], 'capability': retrieval[1]},

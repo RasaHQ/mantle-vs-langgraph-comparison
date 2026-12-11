@@ -16,6 +16,11 @@ class BindingTests(unittest.TestCase):
         validate_deepagents(build_binding('deepagents', **ARGS), 21004)
         validate_agno(build_binding('agno', **ARGS), 21004)
 
+    def test_livekit_scope_is_explicit(self):
+        self.assertEqual(build_binding('livekit', **ARGS, max_conversations=1)['max_conversations'], 1)
+        self.assertNotIn('max_conversations', build_binding('langchain', **ARGS))
+        self.assertNotIn('max_conversations', build_binding('strands', **ARGS))
+
     def test_duplicate_route_refused(self):
         with self.assertRaises(ValueError):
             build_binding('langchain', **(ARGS | {'mcp': ARGS['agent']}))
