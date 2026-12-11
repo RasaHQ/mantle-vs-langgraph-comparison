@@ -75,16 +75,23 @@ def main(argv=None):
     if binding_checked:
         build_binding(args.framework, agent=(21001, "a" * 32), retrieval=(21002, "b" * 32),
                       mcp=(21003, "c" * 32), scratch=ROOT, tokenizer_cache=ROOT)
+    fixture_exercised = False
+    fixture_report = {}
     if args.framework == "deepagents":
         exercise_deepagents()
+        fixture_exercised = True
+    elif args.framework == "langchain":
+        from langchain_fixture import exercise
+        fixture_report["adapter_fixture"] = exercise(ROOT / spec["environment"] / "bin" / "python")
+        fixture_exercised = fixture_report["adapter_fixture"] is not None
     print(json.dumps({"framework": args.framework, "worker": spec,
                       "mode": "plan-only", "provider_calls": 0,
                       "shared_gateway_fixture_exercised": True, "binding_shape_checked": binding_checked,
-                      "adapter_fixture_exercised": args.framework == "deepagents",
+                      "adapter_fixture_exercised": fixture_exercised, **fixture_report,
                       "runner_ready": False,
                       "smoke": args.smoke, "results_dir": str(args.results_dir)}, indent=2))
     # A plan without the framework fixture is not a passing dry run.
-    return 0 if args.framework == "deepagents" else 1
+    return 0 if fixture_exercised else 1
 
 
 if __name__ == "__main__":

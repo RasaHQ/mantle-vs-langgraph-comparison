@@ -1,50 +1,28 @@
 # Plain LangChain text agent
 
-The adapter runs the shared reference policy and stock mock tools with
-LangChain's native GPT-5.2 model and tool calls. It explicitly requests
-reasoning effort `none` and permits 80 main-loop model steps per user turn.
-The policy uses the existing reference agent
-configuration and knowledge corpus.
-
-Use the pinned SDK environment with the repository root and
-`agents/langgraph_native` on `PYTHONPATH`. The lane owner supplies the
-loopback model gateway, authenticated mock MCP tools, reference knowledge
-index and usage callbacks. `langchain_lane.create_lane` returns an HTTP app
-for one sender. The app reports the `langchain` engine and native tracker
-events.
-
-The separate evaluator process uses the pinned Rasa environment and engine
-registration from `e7772dc54fce272cfb13128fd6ef50967960a8fb`.
-`evaluate.evaluate_langchain_attempt` verifies the frozen input files
-and registration source. It requires an owner-supplied admission function
-that validates explicit release and reserves the attempt through the shared
-budget before returning the worker route and evaluator bindings. The
-evaluator uses the stock simulator, judge and artifact writer.
-
-The provider-free control uses scripted model and embedding responses and
-the shared mock MCP server. Set `RASA_LANGCHAIN_FIXTURE_CHUNKS` to the
-frozen reference export and run
+The agent uses LangChain with GPT-5.2, the shared policy and mock tools. The
+recorded setup permits up to 80 model steps per turn and uses reasoning
+`none`. Install the pinned environments with `./setup.sh --adapters`.
+The recorded worker used Python 3.12.16; setup selects Python 3.12, so check
+its patch version when reproducing the recorded environment.
 
 ```sh
-PYTHONPATH=agents/langgraph_native:. python -B -m unittest agents.langchain.test_lane
+./run.sh langchain --dry-run
+./run.sh langchain --smoke
 ```
 
-The four samples exercise billing, order status, card replacement consent
-and interrupted SIM replacement. These controls produce no comparison
-scores.
+The dry run checks the local scripted gateway and binding, then runs the
+LangChain policy's two scripted turn-bound tests. It makes no provider calls;
+it does not exercise the worker or evaluator. The smoke command runs one
+short conversation. A smoke or full run needs `OPENAI_API_KEY` and
+`RASA_LICENSE` in the environment or `.env` and calls paid providers.
 
-The stock launcher starts the worker with
+The worker accepts separate loopback model, retrieval and mock-tool routes,
+with a capability for each route and local scratch and tokenizer directories.
+Its evaluator uses the shared Rasa environment and stock simulator and judge.
+
+For additional offline checks:
 
 ```sh
-python -m agents.langchain.worker --listener-fd FD
+PYTHONPATH=agents/langgraph_native:. .venv-langchain/bin/python -B -m unittest agents.langchain.test_turn_bound agents.langchain.test_evaluate
 ```
-
-The planner supplies the inherited IPv4 loopback listener and one JSON line
-on stdin with separate agent, retrieval and MCP ports and capabilities.
-The binding keys are `gateway_port`, `capability`, `retrieval_port`,
-`retrieval_key`, `mcp_port`, `mcp_token`, `scratch` and
-`tokenizer_cache`. The last two identify absolute owned directories. The
-worker emits a readiness record on stdout and stops on stdin EOF. It
-creates separate native policy and usage state for each stock sender.
-The launcher controls the cohort concurrency and the evaluator process
-opens `native_engine_registration("langchain")` around the stock evaluator.
