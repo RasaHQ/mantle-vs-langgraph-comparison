@@ -143,32 +143,34 @@ To compare **your own run** with the published one, run `.venv-rasa/bin/python h
 
 ### All nine frameworks
 
-Mantle and LangGraph run end to end with `./run.sh` as above. The seven additional frameworks in [results/harness-2026-12-01](results/harness-2026-12-01/README.md) come with their source in `agents/<framework>/`, their measured requirement files, and offline tests:
+Every framework runs with one command. Mantle and LangGraph use the environments from `./setup.sh`; the other seven add theirs with `./setup.sh --adapters`.
 
 ```bash
-./setup.sh --adapters    # adds .venv-agno, -crewai, -langchain, -deepagents, -pipecat, -strands, -livekit
-./check.sh --adapters    # free: the checks above plus each adapter's offline tests, and imports for LiveKit and Strands
+./setup.sh --adapters          # adds .venv-agno, -crewai, -langchain, -deepagents, -pipecat, -strands, -livekit from their lock files
+./check.sh --adapters          # free: the checks above plus each adapter's offline tests
+
+./run.sh <framework> --dry-run # free: checks that framework's environment, configuration and route; no key, no model call
+./run.sh <framework> --smoke   # one short conversation; costs cents
+./run.sh <framework> --results-dir my-results   # the full 31 scenarios x 3 runs
 ```
 
-| Framework | Environment | Requirement file | Offline check in `check.sh --adapters` | Recorded cost of one run (93 conversations): agent + simulator + judge |
+`<framework>` is one of `mantle`, `lg`, `lg-high`, `agno`, `crewai`, `deepagents`, `langchain`, `pipecat`, `strands`, `livekit`.
+
+| Framework | Command | Environment | Lock file | Recorded cost of one run (93 conversations): agent + simulator + judge |
 |---|---|---|---|---:|
-| Mantle | `.venv-rasa` (3.11) | `rasa.lock.txt` (full lock) | `--dry-run` | $9.39 + $0.89 + $2.45 = $12.74 |
-| LangGraph | `.venv-langgraph` (3.11) | `langgraph.lock.txt` (full lock) | `--dry-run`, shared policy test | $8.11 + $0.89 + $1.69 = $10.70 |
-| Agno | `.venv-agno` (3.11) | `langgraph.lock.txt` + `agno-sdk.txt` (top-level pins) | 2 test files | $8.13 + $0.99 + $1.70 = $10.81 |
-| CrewAI | `.venv-crewai` (3.11) | `langgraph.lock.txt` + `crewai-sdk.txt` (top-level pins) | 4 test files | $9.11* + $0.87 + $1.61 = $11.59* |
-| Deep Agents | `.venv-deepagents` (3.12) | `deepagents.lock.txt` (full lock) | 2 test files | $9.92* + $0.92 + $1.68 = $12.52* |
-| Plain LangChain | `.venv-langchain` (3.11) | `langgraph.lock.txt` + `langchain-sdk.txt` (top-level pins) | 3 test files (one skips, see below) | $9.34 + $0.96 + $1.69 = $11.99 |
-| Pipecat | `.venv-pipecat` (3.11) | `pipecat.lock.txt` (full lock) | 2 test files | $6.63* + $0.89 + $1.68 = $9.20* |
-| Strands | `.venv-strands` (3.11) | `strands.lock.txt` (full lock) | worker import | $8.04* + $0.92 + $1.68 = $10.65* |
-| LiveKit | `.venv-livekit` (3.12) | `livekit.in` (top-level pins) | worker and server import | $6.47* + $0.75 + $1.27 = $8.49* |
+| Mantle | `./run.sh mantle` | `.venv-rasa` (3.11) | `rasa.lock.txt` | $9.39 + $0.89 + $2.45 = $12.74 |
+| LangGraph | `./run.sh lg` / `lg-high` | `.venv-langgraph` (3.11) | `langgraph.lock.txt` | $8.11 + $0.89 + $1.69 = $10.70 |
+| Agno | `./run.sh agno` | `.venv-agno` (3.11) | `agno.lock.txt` | $8.13 + $0.99 + $1.70 = $10.81 |
+| CrewAI | `./run.sh crewai` | `.venv-crewai` (3.11) | `crewai.lock.txt` | $9.11* + $0.87 + $1.61 = $11.59* |
+| Deep Agents | `./run.sh deepagents` | `.venv-deepagents` (3.12) | `deepagents.lock.txt` | $9.92* + $0.92 + $1.68 = $12.52* |
+| Plain LangChain | `./run.sh langchain` | `.venv-langchain` (3.11) | `langchain.lock.txt` | $9.34 + $0.96 + $1.69 = $11.99 |
+| Pipecat | `./run.sh pipecat` | `.venv-pipecat` (3.11) | `pipecat.lock.txt` | $6.63* + $0.89 + $1.68 = $9.20* |
+| Strands | `./run.sh strands` | `.venv-strands` (3.11) | `strands.lock.txt` | $8.04* + $0.92 + $1.68 = $10.65* |
+| LiveKit | `./run.sh livekit` | `.venv-livekit` (3.12) | `livekit.lock.txt` | $6.47* + $0.75 + $1.27 = $8.49* |
 
-Costs are the 1 December first-run figures in [summary.json](results/harness-2026-12-01/summary.json). \* marks a lower bound: some agent usage was not captured (CrewAI 7, Deep Agents 2, Pipecat 2, Strands 1 and LiveKit 23 conversations).
+Costs are the 1 December first-run figures in [summary.json](results/harness-2026-12-01/summary.json). \* marks a lower bound: some agent usage was not captured (CrewAI 7, Deep Agents 2, Pipecat 2, Strands 1 and LiveKit 23 conversations). Each lock file pins the full dependency set of the measured run; the requirement files the runs named (`agno-sdk.txt`, `crewai-sdk.txt`, `langchain-sdk.txt`, `livekit.in`) are kept beside them as measured, and `ADAPTER-SHA256SUMS` binds them with the adapter source.
 
-What to know before rerunning the seven:
-
-- **No one-command paid run yet.** `./run.sh` drives only `mantle`, `lg` and `lg-high`. Each adapter has a worker entry point (`agents/<framework>/README.md`) that takes a loopback listener and a JSON binding on standard input, but the controller that started the workers, metered their OpenAI traffic and fed them to the evaluator on 1 December is not in this repository. To rerun them today you would supply that controller yourself; a public `./run.sh <framework>` is planned as a follow-up.
-- **Top-level pins.** The Agno, CrewAI and plain LangChain files and `livekit.in` pin only the packages the runs named, not their dependencies, so a fresh install can resolve newer dependencies than the measured runs had. The files are kept exactly as measured and `ADAPTER-SHA256SUMS` binds them.
-- **One skipped test.** `agents/langchain/test_lane.py` skips its stock-sample fixture because it needs a frozen offline chunk export that is not in this repository. `check.sh` reports it as a skip, not a failure.
+`agents/langchain/test_lane.py` skips its stock-sample fixture, which needs a frozen chunk export; `check.sh` reports it as a skip.
 
 ## How a set runs
 
