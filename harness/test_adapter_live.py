@@ -3,6 +3,7 @@ from contextlib import contextmanager
 from pathlib import Path
 import sys
 import subprocess
+import shutil
 from tempfile import TemporaryDirectory
 import unittest
 
@@ -11,13 +12,28 @@ from adapter_live import execute
 ROOT = Path(__file__).resolve().parents[1]
 
 class LiveWiringTests(unittest.TestCase):
-    def test_live_cli_refuses_before_loading_credentials(self):
-        result = subprocess.run([sys.executable, str(ROOT / 'harness' / 'adapter_live.py'),
-                                 'langchain', '--smoke'], cwd=ROOT,
-                                env={'PATH': '/usr/bin:/bin', 'PYTHONDONTWRITEBYTECODE': '1'},
-                                capture_output=True, text=True)
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn('qualified durable unit admission', result.stderr)
+    def test_adapter_command_refuses_no_key_without_writing(self):
+        env = {'PATH': '/usr/bin:/bin', 'PYTHONDONTWRITEBYTECODE': '1'}
+        with TemporaryDirectory(dir=ROOT) as tmp:
+            clone = Path(tmp)
+            shutil.copy2(ROOT / 'run.sh', clone / 'run.sh')
+            shutil.copytree(ROOT / 'harness', clone / 'harness',
+                            ignore=shutil.ignore_patterns('__pycache__', '*.pyc'))
+            before = {p.relative_to(clone) for p in clone.rglob('*')}
+            for framework in ('agno', 'crewai', 'deepagents', 'langchain', 'livekit', 'pipecat', 'strands'):
+                for arguments in ([framework], [framework, '--smoke'], ['--smoke', framework]):
+                    with self.subTest(arguments=arguments):
+                        result = subprocess.run([str(clone / 'run.sh'), *arguments], cwd=clone,
+                                                env=env, capture_output=True, text=True)
+                        self.assertNotEqual(result.returncode, 0)
+                        self.assertIn('Missing OPENAI_API_KEY, RASA_LICENSE', result.stderr)
+            self.assertEqual(before, {p.relative_to(clone) for p in clone.rglob('*')})
+
+    def test_execute_rejects_invalid_callback(self):
+        with self.assertRaisesRegex(ValueError, 'callback'):
+            asyncio.run(execute('langchain', project=ROOT, scratch=ROOT, tokenizer=ROOT,
+                log_dir=ROOT, timestamp='fixture', runs=1, max_conversations=1, api_key='synthetic',
+                worker_python=sys.executable, admit_request=False))
 
     def test_services_route_worker_and_shutdown_without_keys(self):
         events = []
@@ -43,7 +59,8 @@ class LiveWiringTests(unittest.TestCase):
         with TemporaryDirectory(dir=ROOT) as tmp:
             result = asyncio.run(execute('langchain', project=ROOT, scratch=ROOT, tokenizer=ROOT,
                 log_dir=Path(tmp), timestamp='fixture', runs=1, max_conversations=1, api_key='synthetic',
-                gateway=gateway, mcp=mcp, runner=runner, worker_python=sys.executable))
+                gateway=gateway, mcp=mcp, runner=runner, worker_python=sys.executable,
+                admit_request=lambda *_: True))
             self.assertIn('stopped', (Path(tmp) / 'worker-shutdown.json').read_text())
         self.assertEqual(result, [{'state': 'stopped'}])
         self.assertEqual(events, [('start', 'agent'), ('start', 'retrieval'), ('start', 'mcp'),
@@ -83,5 +100,6 @@ sys.stdin.read(); listener.close(); print(json.dumps({'state':'stopped','convers
         with TemporaryDirectory(dir=ROOT) as tmp:
             result = asyncio.run(execute('langchain', project=ROOT, scratch=ROOT, tokenizer=ROOT,
                 log_dir=Path(tmp), timestamp='fixture', runs=1, max_conversations=1, api_key='synthetic',
-                evaluate=evaluator, gateway=gateway, mcp=mcp, runner=runner, worker_python=sys.executable))
+                evaluate=evaluator, gateway=gateway, mcp=mcp, runner=runner, worker_python=sys.executable,
+                admit_request=lambda *_: True))
             self.assertEqual(result, [{'state': 'stopped', 'conversations': 1}])
