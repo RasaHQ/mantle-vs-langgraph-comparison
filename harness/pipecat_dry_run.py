@@ -28,6 +28,9 @@ def main():
     env = {'PATH': os.defpath, 'LITELLM_LOCAL_MODEL_COST_MAP': 'True',
            'PYTHONPATH': f'{ROOT}:{ROOT / "agents" / "langgraph_native"}',
            'PYTHONDONTWRITEBYTECODE': '1'}
+    for name in ('TMPDIR', 'XDG_CACHE_HOME', 'HF_HOME'):
+        if name in os.environ:
+            env[name] = os.environ[name]
     subprocess.run([str(ROOT / '.venv-pipecat/bin/python'), '-m', 'agents.pipecat.qualify',
                     '--receipt', str(receipt), '--evaluator-python',
                     str(ROOT / '.venv-rasa/bin/python')], cwd=ROOT, env=env, check=True)
