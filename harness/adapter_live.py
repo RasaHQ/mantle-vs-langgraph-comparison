@@ -3,11 +3,13 @@ import argparse
 import asyncio
 from contextlib import ExitStack
 from datetime import datetime, timezone
+from hashlib import sha256
 import json
 import os
 from pathlib import Path
 import secrets
 import shutil
+import subprocess
 import sys
 import tempfile
 
@@ -31,6 +33,37 @@ WORKERS = {
 
 
 
+TOKENIZER_NAME = '9b5ad71b2ce5302211f9c61530b329a4922fc6a4'
+TOKENIZER_SHA256 = '223921b76ee99bde995b7ff738513eef100fb51d18c93597a113bcffe865b2a7'
+
+
+def seed_tokenizer(cache, interpreters):
+    """Copy only the verified cl100k bytes from an installed litellm package."""
+    code = ("from importlib.metadata import distribution; "
+            "print(distribution('litellm').locate_file("
+            "'litellm/litellm_core_utils/tokenizers/" + TOKENIZER_NAME + "'))")
+    for python in interpreters:
+        python = Path(python)
+        if not python.is_file():
+            continue
+        result = subprocess.run([str(python), '-I', '-c', code], capture_output=True, text=True, timeout=5)
+        if result.returncode:
+            continue
+        source = Path(result.stdout.strip())
+        try:
+            source = source.resolve(strict=True)
+            source.relative_to(python.parent.parent.resolve())
+            if not source.is_file() or source.stat().st_size > 10 * 1024 * 1024:
+                continue
+            data = source.read_bytes()
+        except (OSError, ValueError):
+            continue
+        if sha256(data).hexdigest() == TOKENIZER_SHA256:
+            (Path(cache) / TOKENIZER_NAME).write_bytes(data)
+            return
+    raise RuntimeError('Verified cl100k tokenizer is missing from the installed environments; run setup first')
+
+
 async def execute(framework, *, project, scratch, tokenizer, log_dir, timestamp, runs,
                   max_conversations, api_key, evaluate=None, mcp=mock_mcp,
                   gateway=provider_gateway, runner=run_worker_evaluation, worker_python=None,
@@ -46,7 +79,8 @@ async def execute(framework, *, project, scratch, tokenizer, log_dir, timestamp,
         raise ValueError(f'{python} is missing; run ./setup.sh --adapters')
     env = {key: os.environ[key] for key in ('PATH', 'HOME', 'TMPDIR', 'LANG') if key in os.environ}
     env.update(PYTHONPATH=f'{REPO}:{REPO / "agents" / "langgraph_native"}',
-               PYTHONDONTWRITEBYTECODE='1', LITELLM_LOCAL_MODEL_COST_MAP='True')
+               PYTHONDONTWRITEBYTECODE='1', LITELLM_LOCAL_MODEL_COST_MAP='True',
+               MCP_BANKING_TOKEN=caps['mcp'])
     records = []
     shutdown_file = log_dir / 'worker-shutdown.json'
     shutdown_file.write_text('{"state": "unknown"}\n', encoding='utf-8')
@@ -95,6 +129,7 @@ def main():
         root = Path(directory).resolve()
         project, scratch, tokenizer = (root / name for name in ('project', 'scratch', 'tokenizer'))
         for path in (project, scratch, tokenizer): path.mkdir()
+        seed_tokenizer(tokenizer, [worker_python, Path(sys.executable)])
         stage(project, ['order_status_happy_path'] if args.smoke else None)
         records = asyncio.run(execute(args.framework, project=project, scratch=scratch,
             tokenizer=tokenizer, log_dir=log_dir, timestamp=timestamp, runs=runs,
