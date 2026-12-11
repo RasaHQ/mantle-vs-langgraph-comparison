@@ -32,6 +32,10 @@ case "$framework" in
       echo "Run adapters separately from stock setups." >&2; exit 2
     fi
     if $smoke; then args+=(--smoke); fi
+    # Keep macOS awake during long evaluations, as for the stock setups below.
+    if command -v caffeinate >/dev/null; then
+      exec caffeinate -i python3 harness/run_adapter.py "$framework" ${args[@]+"${args[@]}"}
+    fi
     exec python3 harness/run_adapter.py "$framework" ${args[@]+"${args[@]}"}
     ;;
 esac

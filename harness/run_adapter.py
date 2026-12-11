@@ -1,7 +1,9 @@
-"""Plan a native adapter run without model calls.
+"""Run one adapter framework: ./run.sh <framework> [--dry-run | --smoke].
 
-The adapter runner is under construction. Live execution is refused until the
-metered gateway and evaluator lifecycle are implemented and tested.
+--dry-run makes no model call: it checks the binding and exercises that
+framework's provider-free fixture. Without --dry-run the run is live
+(harness/adapter_live.py) and needs OPENAI_API_KEY and RASA_LICENSE in the
+environment or .env; it refuses before any model call when they are missing.
 """
 import argparse
 import http.client
@@ -116,7 +118,6 @@ def main(argv=None):
                       "mode": "plan-only", "provider_calls": 0,
                       "shared_gateway_fixture_exercised": True, "binding_shape_checked": binding_checked,
                       "adapter_fixture_exercised": fixture_exercised, **fixture_report,
-                      "runner_ready": False,
                       "smoke": args.smoke, "results_dir": str(args.results_dir)}, indent=2))
     # A plan without the framework fixture is not a passing dry run.
     return 0 if fixture_exercised else 1
