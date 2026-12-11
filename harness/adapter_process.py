@@ -36,7 +36,7 @@ def read_record(stream, timeout):
 
 
 @contextmanager
-def worker_process(argv, binding, *, cwd, env, timeout=15, on_stopped=None):
+def worker_process(argv, binding, *, cwd, env, timeout=15, on_stopped=None, stderr=None):
     """Yield (port, ready); close stdin and verify the stopped worker on exit."""
     if timeout <= 0:
         raise ValueError('timeout must be positive')
@@ -46,7 +46,8 @@ def worker_process(argv, binding, *, cwd, env, timeout=15, on_stopped=None):
         port = listener.getsockname()[1]
         proc = subprocess.Popen(
             [*argv, '--listener-fd', str(listener.fileno())], cwd=cwd, env=env,
-            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL if stderr is None else stderr,
             pass_fds=(listener.fileno(),), start_new_session=True,
         )
         try:

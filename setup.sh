@@ -39,7 +39,7 @@ if [ "$adapters" = 1 ]; then
   # native fixture checks this combination before the benchmark runs.
   uv venv --allow-existing -p 3.11 .venv-agno
   uv pip install --no-deps -p .venv-agno/bin/python -r requirements/agno.lock.txt
-  mkenv crewai 3.11 requirements/langgraph.lock.txt requirements/crewai-sdk.txt
+  mkenv crewai 3.12 requirements/crewai.lock.txt
   mkenv langchain 3.12 requirements/langchain.lock.txt
   mkenv deepagents 3.12 requirements/deepagents.lock.txt
   mkenv pipecat 3.11 requirements/pipecat.lock.txt

@@ -42,4 +42,11 @@ def build_binding(framework, *, agent, retrieval, mcp, scratch, tokenizer_cache,
     if framework == 'deepagents':
         return {role: {'port': port, 'capability': key}
                 for role, (port, key) in zip(('agent', 'retrieval', 'mcp'), routes)} | {'max_conversations': max_conversations}
+    if framework == 'crewai':
+        return {role: {'port': port, 'capability': key}
+                for role, (port, key) in zip(('agent', 'retrieval', 'mcp'), routes)} | {
+                    'max_conversations': max_conversations, 'scratch': paths[0],
+                    'tokenizer_cache': paths[1],
+                    'policy_python': str(Path(__file__).resolve().parents[1] / '.venv-langgraph/bin/python'),
+                }
     raise ValueError('This adapter binding has not been implemented')

@@ -9,7 +9,8 @@ import json
 from pathlib import Path
 import secrets
 import subprocess
-from tempfile import TemporaryDirectory
+import sys
+import tempfile
 
 from fixture_gateway import fixture_gateway
 from adapter_bindings import build_binding
@@ -23,7 +24,7 @@ ROOT = Path(__file__).resolve().parents[1]
 # binding builder and fixture identifier that their worker actually accepts.
 BINDINGS = {
     "agno": {"module": "agents.agno.worker", "environment": ".venv-agno", "binding": "nested", "fixture": "agents.agno.qualify"},
-    "crewai": {"module": None, "environment": ".venv-crewai", "binding": None, "fixture": None},
+    "crewai": {"module": "harness.crewai_server", "environment": ".venv-crewai", "binding": "nested", "fixture": None},
     "deepagents": {"module": "agents.deepagents.server", "environment": ".venv-deepagents", "binding": "nested", "fixture": None},
     "langchain": {"module": "agents.langchain.worker", "environment": ".venv-langchain", "binding": "flat", "fixture": None},
     "livekit": {"module": "agents.livekit.server", "environment": ".venv-livekit", "binding": "flat", "fixture": "agents.livekit.qualify"},
@@ -73,10 +74,14 @@ def main(argv=None):
         return subprocess.run([str(python), '-m', 'harness.pipecat_dry_run'], cwd=ROOT).returncode
     exercise_gateway()
     spec = BINDINGS[args.framework]
-    binding_checked = args.framework in {"agno", "deepagents", "langchain", "livekit", "strands"}
+    binding_checked = args.framework in {"agno", "crewai", "deepagents", "langchain", "livekit", "strands"}
     if binding_checked:
         build_binding(args.framework, agent=(21001, "a" * 32), retrieval=(21002, "b" * 32),
                       mcp=(21003, "c" * 32), scratch=ROOT, tokenizer_cache=ROOT)
+    if args.framework == 'crewai':
+        with tempfile.TemporaryDirectory(prefix='crewai-dry-run-') as directory:
+            return subprocess.call([sys.executable, str(ROOT / 'harness' / 'crewai_fixture.py'),
+                                    '--scratch', directory], cwd=ROOT)
     fixture_exercised = False
     fixture_report = {}
     if args.framework == "deepagents":
@@ -88,7 +93,7 @@ def main(argv=None):
         fixture_exercised = fixture_report["adapter_fixture"] is not None
     elif args.framework == "agno":
         from agno_route import binding, exercise_fixture
-        with TemporaryDirectory(prefix="agno-fixture-", dir=ROOT) as scratch:
+        with tempfile.TemporaryDirectory(prefix="agno-fixture-", dir=ROOT) as scratch:
             binding(agent=(21001, "a" * 32), retrieval=(21002, "b" * 32),
                     mcp=(21003, "c" * 32), scratch=Path(scratch), tokenizer_cache=Path(scratch),
                     listener_port=21004)

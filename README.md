@@ -161,7 +161,7 @@ Every framework runs with one command. Mantle and LangGraph use the environments
 | Mantle | `./run.sh mantle` | `.venv-rasa` (3.11) | `rasa.lock.txt` | $9.39 + $0.89 + $2.45 = $12.74 |
 | LangGraph | `./run.sh lg` / `lg-high` | `.venv-langgraph` (3.11) | `langgraph.lock.txt` | $8.11 + $0.89 + $1.69 = $10.70 |
 | Agno | `./run.sh agno` | `.venv-agno` (3.11) | `agno.lock.txt` | $8.13 + $0.99 + $1.70 = $10.81 |
-| CrewAI | `./run.sh crewai` | `.venv-crewai` (3.11) | `crewai.lock.txt` | $9.11* + $0.87 + $1.61 = $11.59* |
+| CrewAI | `./run.sh crewai` | `.venv-crewai` (3.12) | `crewai.lock.txt` | $9.11* + $0.87 + $1.61 = $11.59* |
 | Deep Agents | `./run.sh deepagents` | `.venv-deepagents` (3.12) | `deepagents.lock.txt` | $9.92* + $0.92 + $1.68 = $12.52* |
 | Plain LangChain | `./run.sh langchain` | `.venv-langchain` (3.12) | `langchain.lock.txt` | $9.34 + $0.96 + $1.69 = $11.99 |
 | Pipecat | `./run.sh pipecat` | `.venv-pipecat` (3.11) | `pipecat.lock.txt` | $6.63* + $0.89 + $1.68 = $9.20* |
