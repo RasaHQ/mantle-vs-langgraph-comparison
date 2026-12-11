@@ -35,7 +35,7 @@ def read_record(stream, timeout):
 
 
 @contextmanager
-def worker_process(argv, binding, *, cwd, env, timeout=15):
+def worker_process(argv, binding, *, cwd, env, timeout=15, on_stopped=None):
     """Yield (port, ready); close stdin and verify the stopped worker on exit."""
     if timeout <= 0:
         raise ValueError('timeout must be positive')
@@ -54,13 +54,17 @@ def worker_process(argv, binding, *, cwd, env, timeout=15):
             ready = read_record(proc.stdout, timeout)
             if ready.get('state') != 'ready':
                 raise RuntimeError('worker did not become ready')
-            yield port, ready
-            proc.stdin.close()
-            stopped = read_record(proc.stdout, timeout)
-            if stopped.get('state') != 'stopped':
-                raise RuntimeError('worker did not report shutdown')
-            if proc.wait(timeout=timeout) != 0:
-                raise RuntimeError('worker exited unsuccessfully')
+            try:
+                yield port, ready
+            finally:
+                proc.stdin.close()
+                stopped = read_record(proc.stdout, timeout)
+                if stopped.get('state') != 'stopped':
+                    raise RuntimeError('worker did not report shutdown')
+                if proc.wait(timeout=timeout) != 0:
+                    raise RuntimeError('worker exited unsuccessfully')
+                if on_stopped is not None:
+                    on_stopped(stopped)
         finally:
             if proc.stdin and not proc.stdin.closed:
                 proc.stdin.close()
