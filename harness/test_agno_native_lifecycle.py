@@ -9,6 +9,9 @@ from tempfile import TemporaryDirectory
 import unittest
 from uuid import uuid4
 
+import httpx
+
+from agents.agno.qualify import ResponsesFixture, SAMPLES
 from adapter_live import execute, seed_tokenizer
 from fixture_gateway import fixture_gateway
 
@@ -18,12 +21,18 @@ ROOT = Path(__file__).resolve().parents[1]
 class AgnoNativeLifecycleTest(unittest.TestCase):
     def test_worker_starts_serves_and_shuts_down(self):
         requests = []
+        scripted = ResponsesFixture()
+        user_text, sequence = SAMPLES["bill_inquiry_happy_path"][0]
+        scripted.load(sequence)
 
         @contextmanager
         def gateway(capability, api_key, *, role, admit):
             self.assertEqual(api_key, 'scripted-only')
             def respond(path, body):
                 requests.append((role, path))
+                if role == 'agent' and path == '/v1/responses':
+                    request = httpx.Request('POST', 'http://127.0.0.1:19001/v1/responses', json=body)
+                    return scripted.response(request).json()
                 if role != 'retrieval' or path != '/v1/embeddings':
                     raise ValueError('Unexpected scripted request')
                 inputs = body['input']
@@ -49,6 +58,15 @@ class AgnoNativeLifecycleTest(unittest.TestCase):
                 response = conn.getresponse()
                 self.assertEqual(response.status, 200)
                 self.assertEqual(json.loads(response.read())[0]['recipient_id'], sender)
+                conn.request('POST', '/webhooks/rest/webhook',
+                             json.dumps({'sender': sender, 'message': user_text}),
+                             {'Content-Type': 'application/json'})
+                response = conn.getresponse()
+                self.assertEqual(response.status, 200)
+                replies = json.loads(response.read())
+                self.assertEqual(replies[-1]['text'], sequence[-1])
+                self.assertFalse(scripted.steps)
+                self.assertIn('get_current_bill', scripted.results)
             finally:
                 conn.close()
 
@@ -68,6 +86,7 @@ class AgnoNativeLifecycleTest(unittest.TestCase):
             self.assertTrue(records[0]['shutdown'])
             self.assertEqual(records[0]['conversations'], 1)
             self.assertTrue(any(role == 'retrieval' for role, _ in requests))
+            self.assertTrue(any(role == 'agent' for role, _ in requests))
 
 
 if __name__ == '__main__':
