@@ -3,7 +3,9 @@
 The Strands Agents SDK runs GPT-5.2 through the Responses stream with reasoning
 effort `none` and state kept in the process. Its sequential tool executor uses
 the shared reference policy, the stock mock MCP tools and the reference
-knowledge index. The recorded setup allows up to 80 model calls per turn.
+knowledge index. This source (83f3a90c, the revision the targeted replacement
+runs used) allows up to 80 model calls per turn. The original 1 December full
+run used source 01c7e59, which allowed 24.
 `./setup.sh --adapters` installs the Python 3.11 environment from
 `requirements/strands.lock.txt`.
 
