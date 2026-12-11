@@ -79,7 +79,8 @@ git clone https://github.com/RasaHQ/mantle-vs-langgraph-comparison
 cd mantle-vs-langgraph-comparison
 ./setup.sh          # creates .venv-rasa and .venv-langgraph from requirements/*.lock.txt (a few minutes)
 ./run.sh --dry-run  # free: checks both environments against the lock files, the 31 scenarios, the judge
-                    # settings and the ports, starts and stops the mock tool server, prints the plan and its cost
+                    # settings and the ports, starts the mock tool server on 127.0.0.1, checks it refuses a request
+                    # without its token, stops it, prints the plan and its cost
 ./check.sh          # free: rebuilds the result tables and summary from the committed runs (below)
 ```
 
