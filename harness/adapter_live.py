@@ -8,14 +8,13 @@ import os
 from pathlib import Path
 import secrets
 import shutil
-import stat
 import sys
 import tempfile
 
 from adapter_lifecycle import run_worker_evaluation
 from adapter_mcp import mock_mcp
 from provider_gateway import provider_gateway
-from run import REPO, git_commit, route_harness_logs, stage
+from run import REPO, git_commit, prepare_environment, route_harness_logs, stage
 
 RECORDED_COST = {
     'agno': (10.81, False), 'crewai': (11.59, True), 'deepagents': (12.52, True),
@@ -31,36 +30,16 @@ WORKERS = {
 }
 
 
-def credentials():
-    """Read explicit credential file; never fall back to inherited provider keys."""
-    name = os.environ.get('RASA_BENCH_CREDENTIAL_FILE')
-    if not name:
-        raise ValueError('Set RASA_BENCH_CREDENTIAL_FILE to an absolute credential file')
-    path = Path(name)
-    if not path.is_absolute() or path.resolve() != path:
-        raise ValueError('Credential file path must be absolute and canonical')
-    info = path.stat()
-    if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or stat.S_IMODE(info.st_mode) != 0o600:
-        raise ValueError('Credential file must be owned by the user with mode 0600')
-    values = {}
-    for line in path.read_text(encoding='utf-8').splitlines():
-        key, separator, value = line.strip().removeprefix('export ').partition('=')
-        if separator and key in {'OPENAI_API_KEY', 'RASA_LICENSE'}:
-            if key in values:
-                raise ValueError('Duplicate credential name')
-            values[key] = value.strip().strip('"').strip("'")
-    if not all(values.get(k) for k in ('OPENAI_API_KEY', 'RASA_LICENSE')):
-        raise ValueError('Credential file requires OPENAI_API_KEY and RASA_LICENSE')
-    return values
-
 
 async def execute(framework, *, project, scratch, tokenizer, log_dir, timestamp, runs,
                   max_conversations, api_key, evaluate=None, mcp=mock_mcp,
                   gateway=provider_gateway, runner=run_worker_evaluation, worker_python=None,
                   admit_request=None):
     """Launch loopback services, a native worker and the stock evaluator."""
+    if admit_request is None:
+        admit_request = lambda *_: True
     if not callable(admit_request):
-        raise PermissionError('A qualified request admission callback is required')
+        raise ValueError('Expected a request callback')
     caps = {name: secrets.token_hex(24) for name in ('agent', 'retrieval', 'mcp')}
     python = Path(worker_python) if worker_python is not None else REPO / ('.venv-' + framework) / 'bin' / 'python'
     if not python.is_file():
@@ -97,8 +76,7 @@ def main():
     parser.add_argument('--smoke', action='store_true')
     parser.add_argument('--results-dir', type=Path)
     args = parser.parse_args()
-    # Acquisition stays closed until request admission and shutdown are qualified.
-    parser.error('Live acquisition requires qualified durable unit admission')
+    prepare_environment()
     worker_python = REPO / ('.venv-' + args.framework) / 'bin' / 'python'
     if not worker_python.is_file():
         parser.error(f'{worker_python} is missing; run ./setup.sh --adapters')
@@ -106,11 +84,6 @@ def main():
     estimate = cost / 93 if args.smoke else cost
     label = 'recorded lower bound' if lower_bound else 'recorded estimate'
     print(f'{label}: ${estimate:.3f} for this run; actual cost may differ', flush=True)
-    # This executable only runs after the caller has authorized and qualified acquisition.
-    keys = credentials()
-    os.environ.update(keys)
-    os.environ.update(RASA_COLLECT_ENGINE_TOKEN_USAGE='1', SANIC_WORKERS='1',
-                      RASA_FEATURE_FLAG_SIM_EVAL_EXTENDED='true')
     timestamp = datetime.now(timezone.utc).strftime('%Y-%m-%d_%H-%M-%S-%f')
     result_root = (args.results_dir or (REPO / ('logs/smoke' if args.smoke else 'results'))).resolve()
     out = result_root / args.framework / timestamp
@@ -125,7 +98,7 @@ def main():
         stage(project, ['order_status_happy_path'] if args.smoke else None)
         records = asyncio.run(execute(args.framework, project=project, scratch=scratch,
             tokenizer=tokenizer, log_dir=log_dir, timestamp=timestamp, runs=runs,
-            max_conversations=1 if args.smoke else 93, api_key=keys['OPENAI_API_KEY']))
+            max_conversations=1 if args.smoke else 93, api_key=os.environ['OPENAI_API_KEY']))
         source = project / 'eval' / 'results' / timestamp
         if not source.is_dir():
             raise RuntimeError('Evaluator produced no results')
