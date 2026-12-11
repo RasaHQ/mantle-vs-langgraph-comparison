@@ -1,27 +1,49 @@
 #!/usr/bin/env bash
-# Runs the benchmark, then writes the comparison table to results/README.md.
-#
-#   ./run.sh --results-dir my-results          all three setups, 3 runs per scenario
-#   ./run.sh lg-high --results-dir my-results  one setup
-#   ./run.sh --smoke                           one short conversation per setup, results in logs/smoke
-#   ./run.sh --dry-run                         check the installation and print the plan; no keys, no model calls
-#
-# Without --results-dir, runs go to results/ next to the published ones, and the
-# tables are built from all of them.
+# Run one of mantle, lg, lg-high, agno, crewai, deepagents, langchain,
+# pipecat, strands or livekit. --dry-run makes no model calls; --smoke runs
+# one short conversation. With no name, the three stock setups run.
 set -euo pipefail
 cd "$(dirname "$0")"
 
-[ -x .venv-rasa/bin/python ] || { echo "Run ./setup.sh first." >&2; exit 1; }
-if [ "${1:-}" = "--smoke" ]; then
-  shift
-  set -- mantle lg lg-high --sets 1 --runs 1 --scenario order_status_happy_path --results-dir logs/smoke "$@"
+args=()
+framework=""
+setups=()
+smoke=false
+dry=false
+for arg in "$@"; do
+  case "$arg" in
+    --smoke) smoke=true ;;
+    --dry-run) dry=true; args+=("$arg") ;;
+    mantle|lg|lg-high) setups+=("$arg") ;;
+    agno|crewai|deepagents|langchain|pipecat|strands|livekit)
+      if [ -n "$framework" ]; then
+        echo "Choose one adapter per command." >&2; exit 2
+      fi
+      framework="$arg" ;;
+    *) args+=("$arg") ;;
+  esac
+done
+if $smoke && $dry; then
+  echo "Choose --dry-run or --smoke, not both." >&2; exit 2
 fi
-case "${1:-}" in
-  ""|-*) set -- mantle lg lg-high "$@" ;;
+case "$framework" in
+  agno|crewai|deepagents|langchain|pipecat|strands|livekit)
+    if [ "${#setups[@]}" -ne 0 ]; then
+      echo "Run adapters separately from stock setups." >&2; exit 2
+    fi
+    if $smoke; then args+=(--smoke); fi
+    exec python3 harness/run_adapter.py "$framework" ${args[@]+"${args[@]}"}
+    ;;
 esac
-# On macOS, keep the machine awake: sleep freezes the timeouts and drops the
-# open connections to OpenAI, which wrecks the conversations in flight.
-if command -v caffeinate >/dev/null; then
-  exec caffeinate -i .venv-rasa/bin/python harness/run.py "$@"
+[ -x .venv-rasa/bin/python ] || { echo "Run ./setup.sh first." >&2; exit 1; }
+if [ "${#setups[@]}" -eq 0 ]; then
+  setups=(mantle lg lg-high)
 fi
-exec .venv-rasa/bin/python harness/run.py "$@"
+if $smoke; then
+  args+=(--sets 1 --runs 1 --scenario order_status_happy_path --results-dir logs/smoke)
+fi
+# Keep macOS awake during long evaluations.
+if command -v caffeinate >/dev/null; then
+  exec caffeinate -i .venv-rasa/bin/python harness/run.py "${setups[@]}" ${args[@]+"${args[@]}"}
+fi
+exec .venv-rasa/bin/python harness/run.py "${setups[@]}" ${args[@]+"${args[@]}"}

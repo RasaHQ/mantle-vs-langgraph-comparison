@@ -1,0 +1,84 @@
+"""Plan a native adapter run without model calls.
+
+The adapter runner is under construction. Live execution is refused until the
+metered gateway and evaluator lifecycle are implemented and tested.
+"""
+import argparse
+import http.client
+import json
+from pathlib import Path
+import secrets
+import subprocess
+import sys
+
+from fixture_gateway import fixture_gateway
+from adapter_bindings import build_binding
+from run import prepare_environment
+
+ROOT = Path(__file__).resolve().parents[1]
+
+# Adapter owners should replace each pending entry with the module, environment,
+# binding builder and fixture identifier that their worker actually accepts.
+BINDINGS = {
+    "agno": {"module": "agents.agno.worker", "environment": ".venv-agno", "binding": "nested", "fixture": None},
+    "crewai": {"module": None, "environment": ".venv-crewai", "binding": None, "fixture": None},
+    "deepagents": {"module": "agents.deepagents.server", "environment": ".venv-deepagents", "binding": "nested", "fixture": None},
+    "langchain": {"module": "agents.langchain.worker", "environment": ".venv-langchain", "binding": "flat", "fixture": None},
+    "livekit": {"module": "agents.livekit.server", "environment": ".venv-livekit", "binding": "flat", "fixture": None},
+    "pipecat": {"module": "agents.pipecat.server", "environment": ".venv-pipecat", "binding": "file", "fixture": None},
+    "strands": {"module": "agents.strands.worker", "environment": ".venv-strands", "binding": "flat", "fixture": None},
+}
+
+
+
+def exercise_gateway():
+    """Check the shared scripted gateway; this does not exercise an adapter."""
+    capability = secrets.token_hex(24)
+    with fixture_gateway(capability, lambda path, body: {"route": path}) as port:
+        for route in ("/v1/responses", "/v1/chat/completions", "/v1/embeddings"):
+            connection = http.client.HTTPConnection("127.0.0.1", port, timeout=3)
+            try:
+                connection.request("POST", route, "{}", {"Authorization": "Bearer " + capability})
+                response = connection.getresponse()
+                data = json.loads(response.read())
+                if response.status != 200 or data.get("route") != route:
+                    raise RuntimeError("scripted gateway check failed")
+            finally:
+                connection.close()
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("framework", choices=sorted(BINDINGS))
+    parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--smoke", action="store_true")
+    parser.add_argument("--results-dir", type=Path, default=Path("results"))
+    args = parser.parse_args(argv)
+    if not args.dry_run:
+        prepare_environment()
+        python = ROOT / ".venv-rasa" / "bin" / "python"
+        if not python.is_file():
+            parser.error("Rasa evaluator environment is missing; run ./setup.sh first")
+        command = [str(python), str(ROOT / "harness" / "adapter_live.py"), args.framework]
+        if args.smoke:
+            command.append("--smoke")
+        if args.results_dir != Path("results"):
+            command.extend(["--results-dir", str(args.results_dir)])
+        return subprocess.call(command, cwd=ROOT)
+    exercise_gateway()
+    spec = BINDINGS[args.framework]
+    binding_checked = args.framework in {"agno", "deepagents", "langchain", "livekit", "strands"}
+    if binding_checked:
+        build_binding(args.framework, agent=(21001, "a" * 32), retrieval=(21002, "b" * 32),
+                      mcp=(21003, "c" * 32), scratch=ROOT, tokenizer_cache=ROOT)
+    print(json.dumps({"framework": args.framework, "worker": spec,
+                      "mode": "plan-only", "provider_calls": 0,
+                      "shared_gateway_fixture_exercised": True, "binding_shape_checked": binding_checked,
+                      "adapter_fixture_exercised": False,
+                      "runner_ready": False,
+                      "smoke": args.smoke, "results_dir": str(args.results_dir)}, indent=2))
+    # A plan without the framework fixture is not a passing dry run.
+    return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
