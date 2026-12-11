@@ -20,7 +20,7 @@ async def serve(listener, binding, emit):
     restrict_sockets(validate_binding(binding, listener.getsockname()[1]))
     os.environ.update(CREWAI_DISABLE_TELEMETRY='true', OTEL_SDK_DISABLED='true',
                       LITELLM_LOCAL_MODEL_COST_MAP='True', TIKTOKEN_CACHE_DIR=binding['tokenizer_cache'],
-                      HOME=binding['scratch'], TMPDIR=binding['scratch'],
+                      TMPDIR=binding['scratch'],
                       XDG_CACHE_HOME=binding['scratch'], CREWAI_STORAGE_DIR=binding['scratch'])
     import uvicorn
     from agents.crewai.policy_bridge import RemoteReferencePolicy
