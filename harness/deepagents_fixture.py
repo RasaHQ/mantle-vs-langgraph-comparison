@@ -13,7 +13,7 @@ def deny(event, args):
         raise RuntimeError("Network access is disabled for the Deep Agents fixture")
 sys.addaudithook(deny)
 import pytest
-raise SystemExit(pytest.main(["-q", "-p", "no:cacheprovider", "agents/deepagents/test_session.py", "agents/deepagents/test_server.py"]))
+raise SystemExit(pytest.main(["-q", "-p", "no:cacheprovider", "agents/deepagents/test_session.py", "agents/deepagents/test_server.py", "harness/test_deepagents_route.py"]))
 '''
 
 
@@ -22,7 +22,7 @@ def exercise_deepagents():
     if not python.is_file():
         raise RuntimeError('Deep Agents environment missing; run ./setup.sh --adapters first')
     env = {key: os.environ[key] for key in ('PATH', 'TMPDIR', 'SYSTEMROOT') if key in os.environ}
-    env.update(PYTHONPATH=os.pathsep.join((str(ROOT), str(ROOT / 'agents/langgraph_native'))),
+    env.update(PYTHONPATH=os.pathsep.join((str(ROOT), str(ROOT / 'harness'), str(ROOT / 'agents/langgraph_native'))),
                PYTHONDONTWRITEBYTECODE='1', PYTEST_DISABLE_PLUGIN_AUTOLOAD='1',
                LITELLM_LOCAL_MODEL_COST_MAP='True')
     result = subprocess.run([str(python), '-B', '-c', BOOTSTRAP], cwd=ROOT, env=env, timeout=120)
