@@ -6,8 +6,12 @@ Each set runs every scenario in ``scenarios/`` 3 times against one setup and
 writes the per-run results to ``results/<setup>/<timestamp>/``. At the end,
 ``harness/compare.py`` rebuilds the comparison table in ``results/README.md``.
 
+Check the installation without any model call or API key (``./run.sh --dry-run``):
+
+    python harness/run.py mantle lg lg-high --dry-run
+
 Quick check that everything starts (one short conversation per setup, results
-kept out of ``results/``):
+kept out of ``results/``; this one makes paid model calls):
 
     python harness/run.py mantle lg lg-high --sets 1 --runs 1 \
         --scenario order_status_happy_path --results-dir logs/smoke
@@ -387,6 +391,100 @@ def run_set(setup: Setup, runs: int, only: Optional[list[str]], results_dir: Pat
     return out_dir
 
 
+# --- dry run ----------------------------------------------------------------
+
+# Time and OpenAI cost of one set (31 scenarios x 3 runs), counting the agent,
+# the simulated customer and the judge, from the original report runs
+# (results/README.md has the exact figures).
+SET_ESTIMATE = {"mantle": (10, 12.0), "lg": (6, 11.0), "lg-high": (25, 22.0)}
+
+
+def _norm(name: str) -> str:
+    return re.sub(r"[-_.]+", "-", name).lower()
+
+
+def lock_pins(path: Path) -> dict[str, str]:
+    pins = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.split("#", 1)[0].strip()
+        if "==" in line:
+            name, _, version = line.partition("==")
+            pins[_norm(name.split("[", 1)[0].strip())] = version.split(";", 1)[0].strip()
+    return pins
+
+
+def installed_versions(python: Path) -> dict[str, str]:
+    code = (
+        "import json; from importlib import metadata; "
+        "print(json.dumps({d.metadata['Name']: d.version for d in metadata.distributions()}))"
+    )
+    out = subprocess.run([str(python), "-I", "-c", code], check=True, capture_output=True, text=True).stdout
+    return {_norm(k): v for k, v in json.loads(out).items()}
+
+
+def dry_run(setups: list[str], sets: int, runs: int, only: Optional[list[str]]) -> int:
+    """Check everything a real run needs, without keys and without any model call."""
+    problems: list[str] = []
+
+    def check(ok: bool, good: str, bad: str) -> None:
+        log(("ok    " + good) if ok else ("FAIL  " + bad))
+        if not ok:
+            problems.append(bad)
+
+    envs = [("rasa", Path(sys.executable), REPO / "requirements" / "rasa.lock.txt")]
+    if any(SETUPS[name].engine != "mantle_combined" for name in setups):
+        envs.append(("langgraph", LANGGRAPH_PYTHON, REPO / "requirements" / "langgraph.lock.txt"))
+    for label, python, lock in envs:
+        if not python.exists():
+            check(False, "", f"{python} not found. Run ./setup.sh first.")
+            continue
+        pins, have = lock_pins(lock), installed_versions(python)
+        wrong = sorted(f"{n} {have.get(n, 'missing')} (lock {v})" for n, v in pins.items() if have.get(n) != v)
+        check(not wrong, f"{label} environment matches {lock.relative_to(REPO)} ({len(pins)} packages)",
+              f"{label} environment differs from {lock.relative_to(REPO)}: {', '.join(wrong[:10])}")
+    log(f"      rasa-pro {package_version('rasa-pro')}, Python {platform.python_version()}")
+
+    paths = scenario_paths(only)
+    check(bool(paths) and (only is not None or len(paths) == 31),
+          f"{len(paths)} scenarios in scenarios/", f"expected 31 scenarios, found {len(paths)}")
+    models = re.findall(r"^\s*model:\s*(\S+)", CONFTEST.read_text(encoding="utf-8"), re.M)
+    check(bool(models), f"simulated customer and judge model: {', '.join(sorted(set(models)))} (harness/conftest.yml)",
+          "no model found in harness/conftest.yml")
+
+    load_env_file(REPO / ".env")
+    for key in ("OPENAI_API_KEY", "RASA_LICENSE"):
+        log(f"      {key}: {'set' if os.environ.get(key) else 'not set (needed for a real run, not for this check)'}")
+
+    ports = [MCP_PORT]
+    for name in setups:
+        ports.append(MANTLE_PORT if SETUPS[name].engine == "mantle_combined" else LANGGRAPH_PORT)
+    busy = sorted({p for p in ports if port_in_use(p)})
+    check(not busy, f"ports {', '.join(map(str, sorted(set(ports))))} free", f"ports in use: {busy}")
+
+    if not busy:
+        os.environ.setdefault("MCP_BANKING_TOKEN", "test-token")
+        log_dir = LOGS_DIR / f"dry-run_{datetime.now():%Y-%m-%d_%H-%M-%S}"
+        log_dir.mkdir(parents=True, exist_ok=True)
+        try:
+            proc = start_mcp(log_dir)
+            stop(proc)
+            check(True, "mock MCP tool server starts and stops", "")
+        except (RuntimeError, SystemExit) as exc:
+            check(False, "", f"mock MCP tool server did not start: {exc}")
+
+    conversations = len(paths) * runs * sets
+    minutes = sum(SET_ESTIMATE[n][0] for n in setups) * sets * runs / 3
+    dollars = sum(SET_ESTIMATE[n][1] for n in setups) * sets * runs / 3 * len(paths) / 31
+    log(f"plan: {', '.join(setups)}; {sets} set(s) x {runs} run(s) x {len(paths)} scenario(s) "
+        f"= {conversations} conversations per setup")
+    log(f"estimate: about {minutes:.0f} min and about ${dollars:.0f} in OpenAI usage (agent, simulated customer, judge)")
+    if problems:
+        log(f"dry run FAILED: {len(problems)} problem(s). No model was called.")
+        return 1
+    log("dry run passed. No model was called and no key was used.")
+    return 0
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("setups", nargs="+", choices=sorted(SETUPS), help="setups to run, in order")
@@ -397,7 +495,12 @@ def main() -> None:
     parser.add_argument(
         "--parallelism", type=int, help="override conversations in flight at once for every setup run"
     )
+    parser.add_argument(
+        "--dry-run", action="store_true", help="check the installation and print the plan; no keys, no model calls"
+    )
     args = parser.parse_args()
+    if args.dry_run:
+        sys.exit(dry_run(args.setups, args.sets, args.runs, args.scenario))
     results_dir = args.results_dir.resolve()
     prepare_environment()
     # Interleave setups (set 1 of each, then set 2 of each, ...) so drift in the

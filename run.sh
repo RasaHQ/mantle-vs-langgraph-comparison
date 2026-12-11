@@ -4,6 +4,7 @@
 #   ./run.sh --results-dir my-results          all three setups, 3 runs per scenario
 #   ./run.sh lg-high --results-dir my-results  one setup
 #   ./run.sh --smoke                           one short conversation per setup, results in logs/smoke
+#   ./run.sh --dry-run                         check the installation and print the plan; no keys, no model calls
 #
 # Without --results-dir, runs go to results/ next to the published ones, and the
 # tables are built from all of them.

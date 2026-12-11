@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
-# Creates the two Python environments the benchmark needs.
+# Creates the Python environments the benchmark needs.
+#   ./setup.sh             .venv-rasa and .venv-langgraph (enough for ./run.sh)
+#   ./setup.sh --adapters  also one environment per additional framework (for ./check.sh)
+#
 #   .venv-rasa       rasa-pro 3.22.0.dev20261124122026: Mantle agent, mock tool server, evaluation harness
 #   .venv-langgraph  LangGraph agent
 # They are separate because rasa-pro and the LangGraph agent pin different
@@ -7,16 +10,41 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
+adapters=0
+case "${1:-}" in
+  "") ;;
+  --adapters) adapters=1 ;;
+  *) echo "usage: ./setup.sh [--adapters]" >&2; exit 2 ;;
+esac
+
 command -v uv >/dev/null || { echo "uv is required: https://docs.astral.sh/uv/getting-started/installation/" >&2; exit 1; }
 
-uv venv --allow-existing -p 3.11 .venv-rasa
-uv pip install -p .venv-rasa/bin/python -r requirements/rasa.lock.txt
+# env NAME PYTHON REQUIREMENTS...: later files upgrade only the packages they name.
+mkenv() {
+  local name=$1 python=$2 req; shift 2
+  uv venv --allow-existing -p "$python" ".venv-$name"
+  for req in "$@"; do
+    uv pip install -p ".venv-$name/bin/python" -r "$req"
+  done
+}
 
-uv venv --allow-existing -p 3.11 .venv-langgraph
-uv pip install -p .venv-langgraph/bin/python -r requirements/langgraph.lock.txt
+mkenv rasa 3.11 requirements/rasa.lock.txt
+mkenv langgraph 3.11 requirements/langgraph.lock.txt
+
+if [ "$adapters" = 1 ]; then
+  # The offline adapter checks need pytest in .venv-rasa too (same pin as langgraph.lock.txt).
+  uv pip install -p .venv-rasa/bin/python pytest==8.4.2
+  mkenv agno 3.11 requirements/langgraph.lock.txt requirements/agno-sdk.txt
+  mkenv crewai 3.11 requirements/langgraph.lock.txt requirements/crewai-sdk.txt
+  mkenv langchain 3.11 requirements/langgraph.lock.txt requirements/langchain-sdk.txt
+  mkenv deepagents 3.12 requirements/deepagents.lock.txt
+  mkenv pipecat 3.11 requirements/pipecat.lock.txt
+  mkenv strands 3.11 requirements/strands.lock.txt
+  mkenv livekit 3.12 requirements/livekit.in
+fi
 
 if [ ! -f .env ]; then
   cp .env.example .env
-  echo "Created .env. Add your OPENAI_API_KEY and RASA_LICENSE to it."
+  echo "Created .env. Add your OPENAI_API_KEY and RASA_LICENSE to it, or export them in your shell."
 fi
-echo "Setup done. Next: ./run.sh"
+echo "Setup done. Next: ./run.sh --dry-run"

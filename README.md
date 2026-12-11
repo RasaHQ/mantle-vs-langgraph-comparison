@@ -68,15 +68,38 @@ Both agents run the identical files.
 - An OpenAI API key.
 - A Rasa Pro license (`RASA_LICENSE`) for the Mantle agent. The free Developer Edition license works: [request one here](https://rasa.com/rasa-pro-developer-edition-license-key-request).
 - Ports 5005, 5007 and 8001 free.
+- For the seven additional frameworks' offline checks: Python 3.12 as well (`uv` installs it).
 
 ## Run it yourself
 
-These steps work on a clean machine. The published numbers came from exactly these pinned versions (`requirements/*.lock.txt`):
+These steps work on a clean macOS or Linux machine. The first three cost nothing: they need no API key and make no model call.
+
+```bash
+git clone https://github.com/RasaHQ/mantle-vs-langgraph-comparison
+cd mantle-vs-langgraph-comparison
+./setup.sh          # creates .venv-rasa and .venv-langgraph from requirements/*.lock.txt (a few minutes)
+./run.sh --dry-run  # free: checks both environments against the lock files, the 31 scenarios, the judge
+                    # settings and the ports, starts and stops the mock tool server, prints the plan and its cost
+./check.sh          # free: recomputes every published figure from the committed results (below)
+```
+
+Then the paid part, with your own keys:
+
+```bash
+export OPENAI_API_KEY=...   # your own OpenAI key
+export RASA_LICENSE=...     # your own Rasa Pro license; the free Developer Edition works (see Requirements)
+./run.sh --smoke                    # optional: one short conversation per setup, results in logs/smoke; costs cents
+./run.sh --results-dir my-results   # full benchmark into my-results/, then writes my-results/README.md
+```
+
+**Keys.** Only two keys are used, and only by `./run.sh`: `OPENAI_API_KEY` (the agents, the simulated customer and the judge) and `RASA_LICENSE` (the Mantle agent). The harness reads them from your environment. A variable you exported always wins; `.env` is only a fallback that `setup.sh` creates empty, and you can leave it empty. Nothing else reads keys, and `--dry-run` and `check.sh` never need them.
+
+**Pinned versions.** The original report numbers came from exactly these versions (`requirements/*.lock.txt`, installed by `setup.sh`; `--dry-run` fails if your environments differ):
 
 | Package | Version |
 |---|---|
 | Python | 3.11 |
-| rasa-pro (Mantle agent, mock tools, evaluator) | 3.22.0.dev20261124122026 (a development build, not a release) |
+| rasa-pro (Mantle agent, mock tools, evaluator) | 3.22.0.dev20261124122026 (a development build on PyPI, not a release) |
 | rasa-sdk | 3.22.0 |
 | langgraph | 1.2.23 |
 | langchain / langchain-openai | 1.5.2 / 1.8.3 |
@@ -84,34 +107,9 @@ These steps work on a clean machine. The published numbers came from exactly the
 | litellm | 1.105.3 in `.venv-rasa`, 1.101.0 in `.venv-langgraph` |
 | Models | agents `gpt-5.2` (reasoning none; `lg-high`: high), simulated customer and judge `gpt-5.1` |
 
-Newer releases exist (rasa-pro 3.22.4 at the time of writing). Results on other versions are new measurements, not reproductions of the tables above.
+Newer releases exist (rasa-pro 3.22.6 on PyPI on 11 December 2026). Results on other versions are new measurements, not reproductions of the tables here.
 
-```bash
-git clone https://github.com/RasaHQ/mantle-vs-langgraph-comparison
-cd mantle-vs-langgraph-comparison
-./setup.sh          # creates .venv-rasa and .venv-langgraph from requirements/*.lock.txt
-export OPENAI_API_KEY=...   # your own key, from your own environment
-export RASA_LICENSE=...     # your own Rasa Pro license
-./run.sh --smoke    # optional: one short conversation per setup, results in logs/smoke
-./run.sh --results-dir my-results   # full benchmark into my-results/, then writes my-results/README.md
-```
-
-The harness reads both keys from your environment. A variable you exported always wins; `.env` is only a fallback that `setup.sh` creates empty, and you can leave it empty. Nothing else reads keys.
-
-The headline metric is the **cost per reliably resolved scenario**: (the agent's total LLM cost over all conversations ÷ 3 runs) ÷ the scenarios resolved in all 3 runs. Failed conversations count in the cost. The simulated customer and the judge do not. See [Scoring](#scoring) for every cost row.
-
-`./run.sh` runs all 31 scenarios 3 times for each setup, 15 conversations at a time.
-
-The tables are built from every run under the results folder. `results/` already holds the original report runs, so a plain `./run.sh` adds yours next to them and the tables would count 6 runs per scenario. Use `--results-dir` to keep your runs separate. `.venv-rasa/bin/python harness/compare.py my-results` rebuilds the tables on their own.
-
-Other forms:
-
-```bash
-./run.sh lg-high --results-dir my-results    # one setup
-.venv-rasa/bin/python harness/run.py --help  # all options
-```
-
-A full run takes about 40 minutes and costs about $45 in OpenAI usage. Per setup (3 runs of every scenario), counting the agent, the simulated customer and the judge, from the original report runs:
+**Time and cost.** `./run.sh` runs all 31 scenarios 3 times for each setup, 15 conversations at a time. A full run takes about 40 minutes and costs about $45 in OpenAI usage. Per setup, counting the agent, the simulated customer and the judge, from the original report runs:
 
 | Setup | Time | Cost |
 |---|---:|---:|
@@ -119,9 +117,57 @@ A full run takes about 40 minutes and costs about $45 in OpenAI usage. Per setup
 | `lg` | ~6 min | ~$11 |
 | `lg-high` | ~25 min | ~$22 |
 
-`results/README.md` has the exact time and cost of each original report run.
+`results/README.md` has the exact time and cost of each original report run. Other forms:
+
+```bash
+./run.sh lg-high --results-dir my-results    # one setup
+.venv-rasa/bin/python harness/run.py --help  # all options
+```
+
+The tables are built from every run under the results folder. `results/` already holds the original report runs, so a plain `./run.sh` adds yours next to them and the tables would count 6 runs per scenario. Use `--results-dir` to keep your runs separate.
 
 On macOS, `run.sh` keeps the machine awake with `caffeinate` while it runs. Sleep freezes the timeouts and drops the open connections to OpenAI, which would ruin the conversations in flight. Closing the lid still sleeps the machine, so keep it open.
+
+### Reproduce each figure
+
+`./check.sh` runs these and prints PASS or FAIL for each:
+
+| Figure | Where | How it is reproduced |
+|---|---|---|
+| Original report tables (this page and `results/README.md`) | `results/mantle`, `results/lg`, `results/lg-high` | `.venv-rasa/bin/python harness/compare.py results` rebuilds `results/README.md`; `check.sh` checks it is unchanged |
+| December repeats and the nine-framework table | `results/harness-2026-12-01/attempts.csv` | `cd results/harness-2026-12-01 && ../../.venv-rasa/bin/python verify.py` recomputes `summary.json` |
+| Adapter source that produced the nine-framework table | `agents/*`, `requirements/*` | `shasum -a 256 -c ADAPTER-SHA256SUMS` in `results/harness-2026-12-01` |
+
+To compare **your own run** with the published one, run `.venv-rasa/bin/python harness/compare.py my-results` and set `my-results/README.md` beside `results/README.md`. Compare the same rows: conversations resolved of 93, scenarios resolved in all 3 runs, and cost per reliably resolved scenario. Expect run-to-run spread. Over five runs Mantle resolved 82 to 90 of 93 conversations and LangGraph 74 to 76, and the Mantle-to-LangGraph agent cost ratio ranged from 0.92× to 1.24×, mostly with OpenAI's prompt-cache share ([December repeats](results/harness-2026-12-01/README.md)).
+
+### All nine frameworks
+
+Mantle and LangGraph run end to end with `./run.sh` as above. The seven additional frameworks in [results/harness-2026-12-01](results/harness-2026-12-01/README.md) come with their source in `agents/<framework>/`, their measured requirement files, and offline tests:
+
+```bash
+./setup.sh --adapters    # adds .venv-agno, -crewai, -langchain, -deepagents, -pipecat, -strands, -livekit
+./check.sh --adapters    # free: the checks above plus each adapter's offline tests, and imports for LiveKit and Strands
+```
+
+| Framework | Environment | Requirement file | Offline check in `check.sh --adapters` | Recorded cost of one run (93 conversations): agent + simulator + judge |
+|---|---|---|---|---:|
+| Mantle | `.venv-rasa` (3.11) | `rasa.lock.txt` (full lock) | `--dry-run` | $9.39 + $0.89 + $2.45 = $12.74 |
+| LangGraph | `.venv-langgraph` (3.11) | `langgraph.lock.txt` (full lock) | `--dry-run`, shared policy test | $8.11 + $0.89 + $1.69 = $10.70 |
+| Agno | `.venv-agno` (3.11) | `langgraph.lock.txt` + `agno-sdk.txt` (top-level pins) | 2 test files | $8.13 + $0.99 + $1.70 = $10.81 |
+| CrewAI | `.venv-crewai` (3.11) | `langgraph.lock.txt` + `crewai-sdk.txt` (top-level pins) | 4 test files | $9.11* + $0.87 + $1.61 = $11.59* |
+| Deep Agents | `.venv-deepagents` (3.12) | `deepagents.lock.txt` (full lock) | 2 test files | $9.92* + $0.92 + $1.68 = $12.52* |
+| Plain LangChain | `.venv-langchain` (3.11) | `langgraph.lock.txt` + `langchain-sdk.txt` (top-level pins) | 3 test files (one skips, see below) | $9.34 + $0.96 + $1.69 = $11.99 |
+| Pipecat | `.venv-pipecat` (3.11) | `pipecat.lock.txt` (full lock) | 2 test files | $6.63* + $0.89 + $1.68 = $9.20* |
+| Strands | `.venv-strands` (3.11) | `strands.lock.txt` (full lock) | worker import | $8.04* + $0.92 + $1.68 = $10.65* |
+| LiveKit | `.venv-livekit` (3.12) | `livekit.in` (top-level pins) | worker and server import | $6.47* + $0.75 + $1.27 = $8.49* |
+
+Costs are the 1 December first-run figures in [summary.json](results/harness-2026-12-01/summary.json). \* marks a lower bound: some agent usage was not captured (CrewAI 7, Deep Agents 2, Pipecat 2, Strands 1 and LiveKit 23 conversations).
+
+What to know before rerunning the seven:
+
+- **No one-command paid run yet.** `./run.sh` drives only `mantle`, `lg` and `lg-high`. Each adapter has a worker entry point (`agents/<framework>/README.md`) that takes a loopback listener and a JSON binding on standard input, but the controller that started the workers, metered their OpenAI traffic and fed them to the evaluator on 1 December is not in this repository. To rerun them today you would supply that controller yourself; a public `./run.sh <framework>` is planned as a follow-up.
+- **Top-level pins.** The Agno, CrewAI and plain LangChain files and `livekit.in` pin only the packages the runs named, not their dependencies, so a fresh install can resolve newer dependencies than the measured runs had. The files are kept exactly as measured and `ADAPTER-SHA256SUMS` binds them.
+- **One skipped test.** `agents/langchain/test_lane.py` skips its stock-sample fixture because it needs a frozen offline chunk export that is not in this repository. `check.sh` reports it as a skip, not a failure.
 
 ## How a set runs
 
@@ -169,6 +215,7 @@ shared_mock_data/          Mock customers, cards, orders and bills behind those 
 scenarios/                 The 31 test conversations
 harness/run.py             Starts servers, runs sets, copies results
 harness/compare.py         Builds results/README.md from results/
+setup.sh, run.sh, check.sh Create the environments, run the benchmark, run the offline checks
 harness/conftest.yml       Simulated customer and judge model settings
 requirements/              Pinned packages for each environment
 results/                   Per-run JSON and transcripts, and the comparison table
