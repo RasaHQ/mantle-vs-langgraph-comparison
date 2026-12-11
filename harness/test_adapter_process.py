@@ -27,6 +27,17 @@ class ProcessTests(unittest.TestCase):
         with socket.socket() as probe:
             self.assertNotEqual(probe.connect_ex(('127.0.0.1', port)), 0)
 
+    def test_shutdown_record_survives_evaluator_failure(self):
+        records = []
+        with self.assertRaisesRegex(RuntimeError, 'evaluation failed'):
+            with worker_process([sys.executable, '-c', WORKER], {'fixture': 'scripted'},
+                                cwd=ROOT, env=dict(os.environ), timeout=3,
+                                on_stopped=records.append) as (port, _ready):
+                with socket.create_connection(('127.0.0.1', port), timeout=2) as client:
+                    self.assertEqual(client.recv(2), b'ok')
+                raise RuntimeError('evaluation failed')
+        self.assertEqual(records, [{'state': 'stopped'}])
+
     def test_invalid_ready_is_refused(self):
         with self.assertRaises(RuntimeError):
             with worker_process([sys.executable, '-c', 'print("bad",flush=True)'], {},
