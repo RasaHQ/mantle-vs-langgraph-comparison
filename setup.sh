@@ -36,7 +36,7 @@ if [ "$adapters" = 1 ]; then
   uv pip install -p .venv-rasa/bin/python pytest==8.4.2
   mkenv agno 3.11 requirements/langgraph.lock.txt requirements/agno-sdk.txt
   mkenv crewai 3.11 requirements/langgraph.lock.txt requirements/crewai-sdk.txt
-  mkenv langchain 3.12.16 requirements/langchain.lock.txt
+  mkenv langchain 3.12 requirements/langchain.lock.txt
   mkenv deepagents 3.12 requirements/deepagents.lock.txt
   mkenv pipecat 3.11 requirements/pipecat.lock.txt
   mkenv strands 3.11 requirements/strands.lock.txt

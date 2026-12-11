@@ -3,6 +3,8 @@
 The agent uses LangChain with GPT-5.2, the shared policy and mock tools. The
 recorded setup permits up to 80 model steps per turn and uses reasoning
 `none`. Install the pinned environments with `./setup.sh --adapters`.
+The recorded worker used Python 3.12.16; setup selects Python 3.12, so check
+its patch version when reproducing the recorded environment.
 
 ```sh
 ./run.sh langchain --dry-run
