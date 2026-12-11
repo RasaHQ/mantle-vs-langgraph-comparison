@@ -8,6 +8,7 @@ import http.client
 import json
 from pathlib import Path
 import secrets
+import subprocess
 
 from fixture_gateway import fixture_gateway
 from adapter_bindings import build_binding
@@ -52,6 +53,11 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if not args.dry_run:
         parser.error("Adapter execution is not implemented; no model calls were made")
+    if args.framework == 'pipecat':
+        python = ROOT / '.venv-pipecat' / 'bin' / 'python'
+        if not python.is_file():
+            parser.error('Missing Pipecat environment; run ./setup.sh --adapters')
+        return subprocess.run([str(python), '-m', 'harness.pipecat_dry_run'], cwd=ROOT).returncode
     exercise_gateway()
     spec = BINDINGS[args.framework]
     binding_checked = args.framework in {"agno", "deepagents", "langchain", "livekit", "strands"}
