@@ -67,14 +67,36 @@ Both agents run the identical files.
 - A Rasa Pro license (`RASA_LICENSE`) for the Mantle agent. The free Developer Edition license works: [request one here](https://rasa.com/rasa-pro-developer-edition-license-key-request).
 - Ports 5005, 5007 and 8001 free.
 
-## Run it
+## Run it yourself
+
+These steps work on a clean machine. The published numbers came from exactly these pinned versions (`requirements/*.lock.txt`):
+
+| Package | Version |
+|---|---|
+| Python | 3.11 |
+| rasa-pro (Mantle agent, mock tools, evaluator) | 3.22.0.dev20261124122026 (a development build, not a release) |
+| rasa-sdk | 3.22.0 |
+| langgraph | 1.2.23 |
+| langchain / langchain-openai | 1.5.2 / 1.8.3 |
+| openai | 2.54.0 |
+| litellm | 1.105.3 in `.venv-rasa`, 1.101.0 in `.venv-langgraph` |
+| Models | agents `gpt-5.2` (reasoning none; `lg-high`: high), simulated customer and judge `gpt-5.1` |
+
+Newer releases exist (rasa-pro 3.22.4 at the time of writing). Results on other versions are new measurements, not reproductions of the tables above.
 
 ```bash
-./setup.sh          # creates .venv-rasa and .venv-langgraph from requirements/*.lock.txt, and .env
-# put OPENAI_API_KEY and RASA_LICENSE in .env
+git clone https://github.com/RasaHQ/mantle-vs-langgraph-comparison
+cd mantle-vs-langgraph-comparison
+./setup.sh          # creates .venv-rasa and .venv-langgraph from requirements/*.lock.txt
+export OPENAI_API_KEY=...   # your own key, from your own environment
+export RASA_LICENSE=...     # your own Rasa Pro licence
 ./run.sh --smoke    # optional: one short conversation per setup, results in logs/smoke
 ./run.sh --results-dir my-results   # full benchmark into my-results/, then writes my-results/README.md
 ```
+
+The harness reads both keys from your environment. A variable you exported always wins; `.env` is only a fallback that `setup.sh` creates empty, and you can leave it empty. Nothing else reads keys.
+
+The headline metric is the **cost per reliably resolved scenario**: (the agent's total LLM cost over all conversations ÷ 3 runs) ÷ the scenarios resolved in all 3 runs. Failed conversations count in the cost. The simulated customer and the judge do not. See [Scoring](#scoring) for every cost row.
 
 `./run.sh` runs all 31 scenarios 3 times for each setup, 15 conversations at a time.
 
