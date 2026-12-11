@@ -8,12 +8,14 @@ import signal
 
 
 class PolicyProcess:
-    def __init__(self, process, timeout):
+    def __init__(self, process, timeout, require_receipt=False):
         self.process = process
         self.timeout = timeout
         self.lock = asyncio.Lock()
         self.closed = False
         self.failed = False
+        self.require_receipt = require_receipt
+        self.receipt = None
 
     async def exchange(self, request):
         async with self.lock:
@@ -46,23 +48,33 @@ class PolicyProcess:
                 return
             self.closed = True
             self.process.stdin.close()
-            await self.process.stdin.wait_closed()
             try:
+                await self.process.stdin.wait_closed()
+                if self.require_receipt:
+                    line = await asyncio.wait_for(self.process.stdout.readline(), self.timeout)
+                    try:
+                        receipt = json.loads(line)
+                    except (ValueError, UnicodeError) as error:
+                        raise RuntimeError("Policy process returned an invalid shutdown receipt") from error
+                    if not isinstance(receipt, dict) or receipt.get("state") != "stopped":
+                        raise RuntimeError("Policy process did not report shutdown")
+                    self.receipt = receipt
                 code = await asyncio.wait_for(self.process.wait(), self.timeout)
-            except asyncio.TimeoutError:
-                os.killpg(self.process.pid, signal.SIGTERM)
-                try:
-                    await asyncio.wait_for(self.process.wait(), 2)
-                except asyncio.TimeoutError:
-                    os.killpg(self.process.pid, signal.SIGKILL)
-                    await self.process.wait()
-                raise RuntimeError("Policy process did not stop")
+            except BaseException:
+                if self.process.returncode is None:
+                    os.killpg(self.process.pid, signal.SIGTERM)
+                    try:
+                        await asyncio.wait_for(self.process.wait(), 2)
+                    except asyncio.TimeoutError:
+                        os.killpg(self.process.pid, signal.SIGKILL)
+                        await self.process.wait()
+                raise
             if code != 0:
                 raise RuntimeError(f"Policy process exited with status {code}")
 
 
 @asynccontextmanager
-async def policy_process(argv, *, cwd, env, timeout=15):
+async def policy_process(argv, *, cwd, env, timeout=15, require_receipt=False):
     if timeout <= 0:
         raise ValueError("Expected a positive timeout")
     process = await asyncio.create_subprocess_exec(
@@ -70,7 +82,7 @@ async def policy_process(argv, *, cwd, env, timeout=15):
         stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL,
         start_new_session=True, limit=1048577,
     )
-    owner = PolicyProcess(process, timeout)
+    owner = PolicyProcess(process, timeout, require_receipt)
     try:
         yield owner
     finally:

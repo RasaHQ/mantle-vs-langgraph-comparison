@@ -35,6 +35,13 @@ class PolicyProcessTests(unittest.IsolatedAsyncioTestCase):
             with self.assertRaises(RuntimeError):
                 await child.exchange({})
 
+    async def test_shutdown_receipt_is_checked(self):
+        script = 'import json,sys\nfor line in sys.stdin: print(json.dumps({"state":"ready"}),flush=True)\nprint(json.dumps({"state":"stopped","conversations":1}),flush=True)'
+        async with policy_process([sys.executable, '-c', script], cwd=ROOT,
+                                  env=dict(os.environ), require_receipt=True) as child:
+            self.assertEqual(await child.exchange({}), {'state': 'ready'})
+        self.assertEqual(child.receipt, {'state': 'stopped', 'conversations': 1})
+
 
 if __name__ == '__main__':
     unittest.main()
