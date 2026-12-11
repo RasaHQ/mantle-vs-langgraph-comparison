@@ -9,7 +9,6 @@ import json
 from pathlib import Path
 import secrets
 import subprocess
-import sys
 
 from fixture_gateway import fixture_gateway
 from adapter_bindings import build_binding
@@ -64,6 +63,11 @@ def main(argv=None):
         if args.results_dir != Path("results"):
             command.extend(["--results-dir", str(args.results_dir)])
         return subprocess.call(command, cwd=ROOT)
+    if args.framework == 'pipecat':
+        python = ROOT / '.venv-pipecat' / 'bin' / 'python'
+        if not python.is_file():
+            parser.error('Missing Pipecat environment; run ./setup.sh --adapters')
+        return subprocess.run([str(python), '-m', 'harness.pipecat_dry_run'], cwd=ROOT).returncode
     exercise_gateway()
     spec = BINDINGS[args.framework]
     binding_checked = args.framework in {"agno", "deepagents", "langchain", "livekit", "strands"}

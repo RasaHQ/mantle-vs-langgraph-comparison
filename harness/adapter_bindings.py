@@ -22,6 +22,10 @@ def build_binding(framework, *, agent, retrieval, mcp, scratch, tokenizer_cache,
         if not path.is_absolute() or path.resolve() != path or not path.is_dir():
             raise ValueError('Expected existing absolute directories')
         paths.append(str(path))
+    if framework == 'pipecat':
+        return {role: {'url': f'http://127.0.0.1:{port}{path}', 'capability': key}
+                for role, (port, key), path in zip(
+                    ('agent', 'retrieval', 'mcp'), routes, ('/v1', '/v1', '/mcp/'))}
     if framework in {'langchain', 'livekit', 'strands'}:
         binding = {'gateway_port': agent[0], 'capability': agent[1],
                 'retrieval_port': retrieval[0], 'retrieval_key': retrieval[1],
