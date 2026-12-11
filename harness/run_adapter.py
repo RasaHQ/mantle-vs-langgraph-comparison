@@ -11,6 +11,7 @@ import secrets
 
 from fixture_gateway import fixture_gateway
 from adapter_bindings import build_binding
+from livekit_fixture import exercise as exercise_livekit
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -21,7 +22,7 @@ BINDINGS = {
     "crewai": {"module": None, "environment": ".venv-crewai", "binding": None, "fixture": None},
     "deepagents": {"module": "agents.deepagents.server", "environment": ".venv-deepagents", "binding": "nested", "fixture": None},
     "langchain": {"module": "agents.langchain.worker", "environment": ".venv-langchain", "binding": "flat", "fixture": None},
-    "livekit": {"module": "agents.livekit.server", "environment": ".venv-livekit", "binding": "flat", "fixture": None},
+    "livekit": {"module": "agents.livekit.server", "environment": ".venv-livekit", "binding": "flat", "fixture": "agents.livekit.qualify"},
     "pipecat": {"module": "agents.pipecat.server", "environment": ".venv-pipecat", "binding": "file", "fixture": None},
     "strands": {"module": "agents.strands.worker", "environment": ".venv-strands", "binding": "flat", "fixture": None},
 }
@@ -58,10 +59,16 @@ def main(argv=None):
     if binding_checked:
         build_binding(args.framework, agent=(21001, "a" * 32), retrieval=(21002, "b" * 32),
                       mcp=(21003, "c" * 32), scratch=ROOT, tokenizer_cache=ROOT)
+    fixture = None
+    if args.framework == "livekit":
+        try:
+            fixture = exercise_livekit(ROOT)
+        except RuntimeError as error:
+            parser.error(str(error))
     print(json.dumps({"framework": args.framework, "worker": spec,
                       "mode": "plan-only", "provider_calls": 0,
                       "shared_gateway_fixture_exercised": True, "binding_shape_checked": binding_checked,
-                      "adapter_fixture_exercised": False,
+                      "adapter_fixture_exercised": fixture is not None, "adapter_fixture": fixture,
                       "runner_ready": False,
                       "smoke": args.smoke, "results_dir": str(args.results_dir)}, indent=2))
     return 0
