@@ -37,6 +37,7 @@ import socket
 import subprocess
 import sys
 import time
+import urllib.error
 import urllib.request
 from dataclasses import asdict, dataclass, replace
 from datetime import datetime
@@ -155,7 +156,35 @@ def wait_until(check, proc: subprocess.Popen, timeout_s: float, what: str, log_p
         if check():
             return
         time.sleep(0.5)
-    raise RuntimeError(f"{what} not ready after {timeout_s:.0f}s; see {log_path}")
+    # Stop a process that started but never became ready, so it cannot hold its port.
+    stop(proc)
+    raise RuntimeError(f"{what} not ready after {timeout_s:.0f}s; stopped it; see {log_path}")
+
+
+def mcp_status(token: Optional[str]) -> int:
+    """POST an MCP initialize request to the local mock and return the HTTP status."""
+    body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
+        "protocolVersion": "2025-03-26", "capabilities": {}, "clientInfo": {"name": "dry-run", "version": "0"}}}).encode()
+    headers = {"Content-Type": "application/json", "Accept": "application/json, text/event-stream"}
+    if token is not None:
+        headers["Authorization"] = f"Bearer {token}"
+    request = urllib.request.Request(f"http://127.0.0.1:{MCP_PORT}/mcp", data=body, headers=headers, method="POST")
+    try:
+        with urllib.request.urlopen(request, timeout=5) as resp:
+            return resp.status
+    except urllib.error.HTTPError as exc:
+        return exc.code
+
+
+def non_loopback_address() -> Optional[str]:
+    """This machine's outward IPv4 address, if it has one (a UDP connect sends no packet)."""
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+            sock.connect(("192.0.2.1", 9))
+            address = sock.getsockname()[0]
+    except OSError:
+        return None
+    return None if address.startswith("127.") or address == "0.0.0.0" else address
 
 
 def http_ok(url: str) -> bool:
@@ -451,9 +480,16 @@ def dry_run(setups: list[str], sets: int, runs: int, only: Optional[list[str]]) 
     check(bool(models), f"simulated customer and judge model: {', '.join(sorted(set(models)))} (harness/conftest.yml)",
           "no model found in harness/conftest.yml")
 
-    load_env_file(REPO / ".env")
+    # Report only whether each key is set. Nothing from .env is loaded into this process or passed on.
+    in_env_file = set()
+    if (REPO / ".env").is_file():
+        for line in (REPO / ".env").read_text(encoding="utf-8").splitlines():
+            key, _, value = line.strip().removeprefix("export ").partition("=")
+            if value.strip().strip('"').strip("'"):
+                in_env_file.add(key.strip())
     for key in ("OPENAI_API_KEY", "RASA_LICENSE"):
-        log(f"      {key}: {'set' if os.environ.get(key) else 'not set (needed for a real run, not for this check)'}")
+        where = "set in your environment" if os.environ.get(key) else "set in .env" if key in in_env_file else None
+        log(f"      {key}: {where or 'not set (needed for a real run, not for this check)'}")
 
     ports = [MCP_PORT]
     for name in setups:
@@ -462,15 +498,46 @@ def dry_run(setups: list[str], sets: int, runs: int, only: Optional[list[str]]) 
     check(not busy, f"ports {', '.join(map(str, sorted(set(ports))))} free", f"ports in use: {busy}")
 
     if not busy:
-        os.environ.setdefault("MCP_BANKING_TOKEN", "test-token")
         log_dir = LOGS_DIR / f"dry-run_{datetime.now():%Y-%m-%d_%H-%M-%S}"
         log_dir.mkdir(parents=True, exist_ok=True)
+        # The mock listens on loopback only and gets a minimal environment with no keys.
+        env = {k: os.environ[k] for k in ("PATH", "HOME", "TMPDIR", "LANG") if k in os.environ}
+        env.update(MCP_BIND_HOST="127.0.0.1", AUTH_ENABLED="true", MCP_BANKING_TOKEN="dry-run-token", PYTHONDONTWRITEBYTECODE="1")
         try:
-            proc = start_mcp(log_dir)
-            stop(proc)
-            check(True, "mock MCP tool server starts and stops", "")
-        except (RuntimeError, SystemExit) as exc:
-            check(False, "", f"mock MCP tool server did not start: {exc}")
+            log_path = log_dir / "mcp_server.log"
+            proc = start([sys.executable, "-m", "shared_mcp_server.server"], REPO, log_path, env)
+            try:
+                wait_until(lambda: port_in_use(MCP_PORT), proc, 30, "MCP server", log_path)
+                # Check the authentication itself, not only that the port answers.
+                missing, wrong, right = mcp_status(None), mcp_status("wrong-token"), mcp_status(env["MCP_BANKING_TOKEN"])
+                check(missing == 401, "mock MCP refuses a request without a token (401)",
+                      f"mock MCP answered {missing} to a request without a token")
+                check(wrong == 401, "mock MCP refuses a request with a wrong token (401)",
+                      f"mock MCP answered {wrong} to a wrong token")
+                check(right != 401 and right < 500, f"mock MCP accepts the configured token (HTTP {right})",
+                      f"mock MCP answered {right} to the configured token")
+                # Check the bind: the port must not answer on this machine's outward address.
+                outward = non_loopback_address()
+                if outward is None:
+                    log("      mock MCP bind: no outward address on this machine to test")
+                else:
+                    try:
+                        with socket.create_connection((outward, MCP_PORT), timeout=2):
+                            reached = True
+                    except ConnectionRefusedError:
+                        reached = False
+                    except OSError as exc:
+                        reached = None
+                        log(f"      mock MCP bind: {outward}:{MCP_PORT} not testable here ({type(exc).__name__})")
+                    if reached is not None:
+                        check(not reached, f"mock MCP is not reachable on {outward}:{MCP_PORT} (loopback only)",
+                              f"mock MCP is reachable on {outward}:{MCP_PORT}; it should bind 127.0.0.1 only")
+            finally:
+                stop(proc)
+            check(proc.poll() is not None and not port_in_use(MCP_PORT),
+                  "mock MCP tool server started with no keys and stopped", "mock MCP tool server still running after stop")
+        except (RuntimeError, SystemExit, OSError) as exc:
+            check(False, "", f"mock MCP tool server check failed: {exc}")
 
     conversations = len(paths) * runs * sets
     minutes = sum(SET_ESTIMATE[n][0] for n in setups) * sets * runs / 3
