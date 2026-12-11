@@ -163,12 +163,12 @@ Every framework runs with one command. Mantle and LangGraph use the environments
 | Agno | `./run.sh agno` | `.venv-agno` (3.11) | `agno.lock.txt` | $8.13 + $0.99 + $1.70 = $10.81 |
 | CrewAI | `./run.sh crewai` | `.venv-crewai` (3.11) | `crewai.lock.txt` | $9.11* + $0.87 + $1.61 = $11.59* |
 | Deep Agents | `./run.sh deepagents` | `.venv-deepagents` (3.12) | `deepagents.lock.txt` | $9.92* + $0.92 + $1.68 = $12.52* |
-| Plain LangChain | `./run.sh langchain` | `.venv-langchain` (3.11) | `langchain.lock.txt` | $9.34 + $0.96 + $1.69 = $11.99 |
+| Plain LangChain | `./run.sh langchain` | `.venv-langchain` (3.12) | `langchain.lock.txt` | $9.34 + $0.96 + $1.69 = $11.99 |
 | Pipecat | `./run.sh pipecat` | `.venv-pipecat` (3.11) | `pipecat.lock.txt` | $6.63* + $0.89 + $1.68 = $9.20* |
 | Strands | `./run.sh strands` | `.venv-strands` (3.11) | `strands.lock.txt` | $8.04* + $0.92 + $1.68 = $10.65* |
 | LiveKit | `./run.sh livekit` | `.venv-livekit` (3.12) | `livekit.lock.txt` | $6.47* + $0.75 + $1.27 = $8.49* |
 
-Costs are the 1 December first-run figures in [summary.json](results/harness-2026-12-01/summary.json). \* marks a lower bound: some agent usage was not captured (CrewAI 7, Deep Agents 2, Pipecat 2, Strands 1 and LiveKit 23 conversations). Each lock file pins the full dependency set of the measured run; the requirement files the runs named (`agno-sdk.txt`, `crewai-sdk.txt`, `langchain-sdk.txt`, `livekit.in`) are kept beside them as measured, and `ADAPTER-SHA256SUMS` binds them with the adapter source.
+Costs are the 1 December first-run figures in [summary.json](results/harness-2026-12-01/summary.json). \* marks a lower bound: some agent usage was not captured (CrewAI 7, Deep Agents 2, Pipecat 2, Strands 1 and LiveKit 23 conversations). The lock files differ in what they record. Deep Agents, Pipecat and Strands use the full locks of the measured runs. `langchain.lock.txt` is the 88-package freeze of the measured LangChain worker; that worker ran Python 3.12.16, and `setup.sh` creates a 3.12 environment (3.12.13 on our fresh clone). `livekit.lock.txt` is the hash-locked set the 1 December LiveKit worker was synced from; no freeze was retained. `crewai.lock.txt` is the lock of the 1 December local CrewAI qualification install; the remote measured worker environment was not retained. `agno.lock.txt` is reconstructed from `langgraph.lock.txt` plus `agno-sdk.txt` and installed with `--no-deps`, keeping LiteLLM 1.101; it is not a retained freeze. The requirement files the runs named (`agno-sdk.txt`, `crewai-sdk.txt`, `langchain-sdk.txt`, `livekit.in`) are kept beside them as measured, and `ADAPTER-SHA256SUMS` binds them with the adapter source.
 
 `agents/langchain/test_lane.py` skips its stock-sample fixture, which needs a frozen chunk export; `check.sh` reports it as a skip.
 
