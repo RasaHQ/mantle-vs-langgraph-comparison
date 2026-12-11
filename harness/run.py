@@ -451,9 +451,16 @@ def dry_run(setups: list[str], sets: int, runs: int, only: Optional[list[str]]) 
     check(bool(models), f"simulated customer and judge model: {', '.join(sorted(set(models)))} (harness/conftest.yml)",
           "no model found in harness/conftest.yml")
 
-    load_env_file(REPO / ".env")
+    # Report only whether each key is set. Nothing from .env is loaded into this process or passed on.
+    in_env_file = set()
+    if (REPO / ".env").is_file():
+        for line in (REPO / ".env").read_text(encoding="utf-8").splitlines():
+            key, _, value = line.strip().removeprefix("export ").partition("=")
+            if value.strip().strip('"').strip("'"):
+                in_env_file.add(key.strip())
     for key in ("OPENAI_API_KEY", "RASA_LICENSE"):
-        log(f"      {key}: {'set' if os.environ.get(key) else 'not set (needed for a real run, not for this check)'}")
+        where = "set in your environment" if os.environ.get(key) else "set in .env" if key in in_env_file else None
+        log(f"      {key}: {where or 'not set (needed for a real run, not for this check)'}")
 
     ports = [MCP_PORT]
     for name in setups:
@@ -462,13 +469,17 @@ def dry_run(setups: list[str], sets: int, runs: int, only: Optional[list[str]]) 
     check(not busy, f"ports {', '.join(map(str, sorted(set(ports))))} free", f"ports in use: {busy}")
 
     if not busy:
-        os.environ.setdefault("MCP_BANKING_TOKEN", "test-token")
         log_dir = LOGS_DIR / f"dry-run_{datetime.now():%Y-%m-%d_%H-%M-%S}"
         log_dir.mkdir(parents=True, exist_ok=True)
+        # The mock listens on loopback only and gets a minimal environment with no keys.
+        env = {k: os.environ[k] for k in ("PATH", "HOME", "TMPDIR", "LANG") if k in os.environ}
+        env.update(MCP_BIND_HOST="127.0.0.1", AUTH_ENABLED="true", MCP_BANKING_TOKEN="dry-run-token", PYTHONDONTWRITEBYTECODE="1")
         try:
-            proc = start_mcp(log_dir)
+            log_path = log_dir / "mcp_server.log"
+            proc = start([sys.executable, "-m", "shared_mcp_server.server"], REPO, log_path, env)
+            wait_until(lambda: port_in_use(MCP_PORT), proc, 30, "MCP server", log_path)
             stop(proc)
-            check(True, "mock MCP tool server starts and stops", "")
+            check(True, "mock MCP tool server starts on 127.0.0.1 with token auth and no keys, and stops", "")
         except (RuntimeError, SystemExit) as exc:
             check(False, "", f"mock MCP tool server did not start: {exc}")
 
