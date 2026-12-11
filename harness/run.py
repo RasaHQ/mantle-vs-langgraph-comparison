@@ -6,8 +6,12 @@ Each set runs every scenario in ``scenarios/`` 3 times against one setup and
 writes the per-run results to ``results/<setup>/<timestamp>/``. At the end,
 ``harness/compare.py`` rebuilds the comparison table in ``results/README.md``.
 
+Check the installation without any model call or API key (``./run.sh --dry-run``):
+
+    python harness/run.py mantle lg lg-high --dry-run
+
 Quick check that everything starts (one short conversation per setup, results
-kept out of ``results/``):
+kept out of ``results/``; this one makes paid model calls):
 
     python harness/run.py mantle lg lg-high --sets 1 --runs 1 \
         --scenario order_status_happy_path --results-dir logs/smoke
@@ -33,6 +37,7 @@ import socket
 import subprocess
 import sys
 import time
+import urllib.error
 import urllib.request
 from dataclasses import asdict, dataclass, replace
 from datetime import datetime
@@ -151,7 +156,35 @@ def wait_until(check, proc: subprocess.Popen, timeout_s: float, what: str, log_p
         if check():
             return
         time.sleep(0.5)
-    raise RuntimeError(f"{what} not ready after {timeout_s:.0f}s; see {log_path}")
+    # Stop a process that started but never became ready, so it cannot hold its port.
+    stop(proc)
+    raise RuntimeError(f"{what} not ready after {timeout_s:.0f}s; stopped it; see {log_path}")
+
+
+def mcp_status(token: Optional[str]) -> int:
+    """POST an MCP initialize request to the local mock and return the HTTP status."""
+    body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
+        "protocolVersion": "2025-03-26", "capabilities": {}, "clientInfo": {"name": "dry-run", "version": "0"}}}).encode()
+    headers = {"Content-Type": "application/json", "Accept": "application/json, text/event-stream"}
+    if token is not None:
+        headers["Authorization"] = f"Bearer {token}"
+    request = urllib.request.Request(f"http://127.0.0.1:{MCP_PORT}/mcp", data=body, headers=headers, method="POST")
+    try:
+        with urllib.request.urlopen(request, timeout=5) as resp:
+            return resp.status
+    except urllib.error.HTTPError as exc:
+        return exc.code
+
+
+def non_loopback_address() -> Optional[str]:
+    """This machine's outward IPv4 address, if it has one (a UDP connect sends no packet)."""
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+            sock.connect(("192.0.2.1", 9))
+            address = sock.getsockname()[0]
+    except OSError:
+        return None
+    return None if address.startswith("127.") or address == "0.0.0.0" else address
 
 
 def http_ok(url: str) -> bool:
@@ -387,6 +420,138 @@ def run_set(setup: Setup, runs: int, only: Optional[list[str]], results_dir: Pat
     return out_dir
 
 
+# --- dry run ----------------------------------------------------------------
+
+# Time and OpenAI cost of one set (31 scenarios x 3 runs), counting the agent,
+# the simulated customer and the judge, from the original report runs
+# (results/README.md has the exact figures).
+SET_ESTIMATE = {"mantle": (10, 12.0), "lg": (6, 11.0), "lg-high": (25, 22.0)}
+
+
+def _norm(name: str) -> str:
+    return re.sub(r"[-_.]+", "-", name).lower()
+
+
+def lock_pins(path: Path) -> dict[str, str]:
+    pins = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.split("#", 1)[0].strip()
+        if "==" in line:
+            name, _, version = line.partition("==")
+            pins[_norm(name.split("[", 1)[0].strip())] = version.split(";", 1)[0].strip()
+    return pins
+
+
+def installed_versions(python: Path) -> dict[str, str]:
+    code = (
+        "import json; from importlib import metadata; "
+        "print(json.dumps({d.metadata['Name']: d.version for d in metadata.distributions()}))"
+    )
+    out = subprocess.run([str(python), "-I", "-c", code], check=True, capture_output=True, text=True).stdout
+    return {_norm(k): v for k, v in json.loads(out).items()}
+
+
+def dry_run(setups: list[str], sets: int, runs: int, only: Optional[list[str]]) -> int:
+    """Check everything a real run needs, without keys and without any model call."""
+    problems: list[str] = []
+
+    def check(ok: bool, good: str, bad: str) -> None:
+        log(("ok    " + good) if ok else ("FAIL  " + bad))
+        if not ok:
+            problems.append(bad)
+
+    envs = [("rasa", Path(sys.executable), REPO / "requirements" / "rasa.lock.txt")]
+    if any(SETUPS[name].engine != "mantle_combined" for name in setups):
+        envs.append(("langgraph", LANGGRAPH_PYTHON, REPO / "requirements" / "langgraph.lock.txt"))
+    for label, python, lock in envs:
+        if not python.exists():
+            check(False, "", f"{python} not found. Run ./setup.sh first.")
+            continue
+        pins, have = lock_pins(lock), installed_versions(python)
+        wrong = sorted(f"{n} {have.get(n, 'missing')} (lock {v})" for n, v in pins.items() if have.get(n) != v)
+        check(not wrong, f"{label} environment matches {lock.relative_to(REPO)} ({len(pins)} packages)",
+              f"{label} environment differs from {lock.relative_to(REPO)}: {', '.join(wrong[:10])}")
+    log(f"      rasa-pro {package_version('rasa-pro')}, Python {platform.python_version()}")
+
+    paths = scenario_paths(only)
+    check(bool(paths) and (only is not None or len(paths) == 31),
+          f"{len(paths)} scenarios in scenarios/", f"expected 31 scenarios, found {len(paths)}")
+    models = re.findall(r"^\s*model:\s*(\S+)", CONFTEST.read_text(encoding="utf-8"), re.M)
+    check(bool(models), f"simulated customer and judge model: {', '.join(sorted(set(models)))} (harness/conftest.yml)",
+          "no model found in harness/conftest.yml")
+
+    # Report only whether each key is set. Nothing from .env is loaded into this process or passed on.
+    in_env_file = set()
+    if (REPO / ".env").is_file():
+        for line in (REPO / ".env").read_text(encoding="utf-8").splitlines():
+            key, _, value = line.strip().removeprefix("export ").partition("=")
+            if value.strip().strip('"').strip("'"):
+                in_env_file.add(key.strip())
+    for key in ("OPENAI_API_KEY", "RASA_LICENSE"):
+        where = "set in your environment" if os.environ.get(key) else "set in .env" if key in in_env_file else None
+        log(f"      {key}: {where or 'not set (needed for a real run, not for this check)'}")
+
+    ports = [MCP_PORT]
+    for name in setups:
+        ports.append(MANTLE_PORT if SETUPS[name].engine == "mantle_combined" else LANGGRAPH_PORT)
+    busy = sorted({p for p in ports if port_in_use(p)})
+    check(not busy, f"ports {', '.join(map(str, sorted(set(ports))))} free", f"ports in use: {busy}")
+
+    if not busy:
+        log_dir = LOGS_DIR / f"dry-run_{datetime.now():%Y-%m-%d_%H-%M-%S}"
+        log_dir.mkdir(parents=True, exist_ok=True)
+        # The mock listens on loopback only and gets a minimal environment with no keys.
+        env = {k: os.environ[k] for k in ("PATH", "HOME", "TMPDIR", "LANG") if k in os.environ}
+        env.update(MCP_BIND_HOST="127.0.0.1", AUTH_ENABLED="true", MCP_BANKING_TOKEN="dry-run-token", PYTHONDONTWRITEBYTECODE="1")
+        try:
+            log_path = log_dir / "mcp_server.log"
+            proc = start([sys.executable, "-m", "shared_mcp_server.server"], REPO, log_path, env)
+            try:
+                wait_until(lambda: port_in_use(MCP_PORT), proc, 30, "MCP server", log_path)
+                # Check the authentication itself, not only that the port answers.
+                missing, wrong, right = mcp_status(None), mcp_status("wrong-token"), mcp_status(env["MCP_BANKING_TOKEN"])
+                check(missing == 401, "mock MCP refuses a request without a token (401)",
+                      f"mock MCP answered {missing} to a request without a token")
+                check(wrong == 401, "mock MCP refuses a request with a wrong token (401)",
+                      f"mock MCP answered {wrong} to a wrong token")
+                check(right != 401 and right < 500, f"mock MCP accepts the configured token (HTTP {right})",
+                      f"mock MCP answered {right} to the configured token")
+                # Check the bind: the port must not answer on this machine's outward address.
+                outward = non_loopback_address()
+                if outward is None:
+                    log("      mock MCP bind: no outward address on this machine to test")
+                else:
+                    try:
+                        with socket.create_connection((outward, MCP_PORT), timeout=2):
+                            reached = True
+                    except ConnectionRefusedError:
+                        reached = False
+                    except OSError as exc:
+                        reached = None
+                        log(f"      mock MCP bind: {outward}:{MCP_PORT} not testable here ({type(exc).__name__})")
+                    if reached is not None:
+                        check(not reached, f"mock MCP is not reachable on {outward}:{MCP_PORT} (loopback only)",
+                              f"mock MCP is reachable on {outward}:{MCP_PORT}; it should bind 127.0.0.1 only")
+            finally:
+                stop(proc)
+            check(proc.poll() is not None and not port_in_use(MCP_PORT),
+                  "mock MCP tool server started with no keys and stopped", "mock MCP tool server still running after stop")
+        except (RuntimeError, SystemExit, OSError) as exc:
+            check(False, "", f"mock MCP tool server check failed: {exc}")
+
+    conversations = len(paths) * runs * sets
+    minutes = sum(SET_ESTIMATE[n][0] for n in setups) * sets * runs / 3
+    dollars = sum(SET_ESTIMATE[n][1] for n in setups) * sets * runs / 3 * len(paths) / 31
+    log(f"plan: {', '.join(setups)}; {sets} set(s) x {runs} run(s) x {len(paths)} scenario(s) "
+        f"= {conversations} conversations per setup")
+    log(f"estimate: about {minutes:.0f} min and about ${dollars:.0f} in OpenAI usage (agent, simulated customer, judge)")
+    if problems:
+        log(f"dry run FAILED: {len(problems)} problem(s). No model was called.")
+        return 1
+    log("dry run passed. No model was called and no key was used.")
+    return 0
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("setups", nargs="+", choices=sorted(SETUPS), help="setups to run, in order")
@@ -397,7 +562,12 @@ def main() -> None:
     parser.add_argument(
         "--parallelism", type=int, help="override conversations in flight at once for every setup run"
     )
+    parser.add_argument(
+        "--dry-run", action="store_true", help="check the installation and print the plan; no keys, no model calls"
+    )
     args = parser.parse_args()
+    if args.dry_run:
+        sys.exit(dry_run(args.setups, args.sets, args.runs, args.scenario))
     results_dir = args.results_dir.resolve()
     prepare_environment()
     # Interleave setups (set 1 of each, then set 2 of each, ...) so drift in the
