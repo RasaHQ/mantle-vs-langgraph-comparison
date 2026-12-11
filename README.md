@@ -79,8 +79,9 @@ git clone https://github.com/RasaHQ/mantle-vs-langgraph-comparison
 cd mantle-vs-langgraph-comparison
 ./setup.sh          # creates .venv-rasa and .venv-langgraph from requirements/*.lock.txt (a few minutes)
 ./run.sh --dry-run  # free: checks both environments against the lock files, the 31 scenarios, the judge
-                    # settings and the ports, starts and stops the mock tool server, prints the plan and its cost
-./check.sh          # free: recomputes every published figure from the committed results (below)
+                    # settings and the ports, starts the mock tool server on 127.0.0.1, checks it refuses a request
+                    # without its token, stops it, prints the plan and its cost
+./check.sh          # free: rebuilds the result tables and summary from the committed runs (below)
 ```
 
 Then the paid part, with your own keys:
@@ -130,7 +131,7 @@ On macOS, `run.sh` keeps the machine awake with `caffeinate` while it runs. Slee
 
 ### Reproduce each figure
 
-`./check.sh` runs these and prints PASS or FAIL for each:
+`./check.sh` runs these and prints PASS or FAIL for each. The tables at the top of this page repeat figures from `results/README.md`. The summary card (`card-data.json`, `card.svg`, `card.webp`) is drawn from `summary.json`; `check.sh` does not redraw it.
 
 | Figure | Where | How it is reproduced |
 |---|---|---|
