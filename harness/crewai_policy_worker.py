@@ -43,6 +43,7 @@ async def main():
             'mcp_server_url': origin('mcp') + '/mcp/', 'mcp_token': capability('mcp'),
         })
         ledger = UsageLedger()
+        missing_usage = set()
         async with AsyncExitStack() as stack:
             transport = await stack.enter_async_context(httpx.AsyncClient(trust_env=False, follow_redirects=False))
             retrieval = await stack.enter_async_context(AsyncOpenAI(
@@ -90,7 +91,25 @@ async def main():
                     return ReferencePolicy(sender_id, config, knowledge, tools, Classifier(), observe, note=note)
                 return ReferencePolicyRPC(policy, sender)
 
-            dispatcher = PolicyDispatcher(factory, ledger.payload, max_conversations=binding['max_conversations'])
+            def record_agent(sender, records):
+                for record in records:
+                    usage = record.get('usage') if isinstance(record, dict) else None
+                    if not usage:
+                        missing_usage.add(sender)
+                        continue
+                    ledger.record(sender, Generation(
+                        call_type='agent_chat', model=config.model,
+                        prompt=usage['prompt_tokens'], completion=usage['completion_tokens'],
+                        cached=(usage.get('prompt_tokens_details') or {}).get('cached_tokens', 0)))
+
+            def usage_payload(sender):
+                payload = ledger.payload(sender)
+                if sender in missing_usage:
+                    payload.update(cost=None, cost_status='partial', unknown_agent_usage=True)
+                return payload
+
+            dispatcher = PolicyDispatcher(factory, usage_payload, max_conversations=binding['max_conversations'],
+                                          record_agent=record_agent)
             emit({'state': 'ready'})
             try:
                 while True:

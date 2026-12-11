@@ -37,3 +37,12 @@ class PolicyDispatchTests(unittest.IsolatedAsyncioTestCase):
             with self.assertRaises(ValueError):
                 await owner.dispatch(request)
         self.assertEqual(owner.sessions, {})
+
+    async def test_agent_usage_reaches_policy_accounting(self):
+        captured = []
+        owner = PolicyDispatcher(FakeRPC, lambda _: {'status': 'complete'}, max_conversations=1,
+                                 record_agent=lambda sender, rows: captured.append((sender, rows)))
+        row = {'usage': {'prompt_tokens': 2, 'completion_tokens': 1}}
+        await owner.dispatch({'sender': 'one', 'operation': ['start', []], 'agent_usage': [row]})
+        self.assertEqual(captured, [('one', [row])])
+        await owner.close()

@@ -79,6 +79,15 @@ def main():
         turn = request(port, '/webhooks/rest/webhook', {'sender': sender, 'message': 'Hello'})
         if not start or not turn or turn[-1].get('text') != 'Hello from the fixture.':
             raise RuntimeError('Unexpected CrewAI fixture conversation')
+        connection = http.client.HTTPConnection('127.0.0.1', port, timeout=10)
+        try:
+            connection.request('GET', f'/conversations/{sender}/engine_tokens')
+            response_record = connection.getresponse()
+            usage = json.loads(response_record.read())
+            if response_record.status != 200 or usage.get('prompt', 0) < 20:
+                raise RuntimeError('CrewAI agent usage was not recorded')
+        finally:
+            connection.close()
     if not records or records[0].get('policy_shutdown', {}).get('state') != 'stopped':
         raise RuntimeError('Missing policy shutdown receipt')
     print(json.dumps({'framework': 'crewai', 'provider_calls': 0, 'ready': ready,

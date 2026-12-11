@@ -10,6 +10,7 @@ from pathlib import Path
 import secrets
 import subprocess
 import sys
+import tempfile
 
 from fixture_gateway import fixture_gateway
 from adapter_bindings import build_binding
@@ -70,6 +71,10 @@ def main(argv=None):
     if binding_checked:
         build_binding(args.framework, agent=(21001, "a" * 32), retrieval=(21002, "b" * 32),
                       mcp=(21003, "c" * 32), scratch=ROOT, tokenizer_cache=ROOT)
+    if args.framework == 'crewai':
+        with tempfile.TemporaryDirectory(prefix='crewai-dry-run-') as directory:
+            return subprocess.call([sys.executable, str(ROOT / 'harness' / 'crewai_fixture.py'),
+                                    '--scratch', directory], cwd=ROOT)
     print(json.dumps({"framework": args.framework, "worker": spec,
                       "mode": "plan-only", "provider_calls": 0,
                       "shared_gateway_fixture_exercised": True, "binding_shape_checked": binding_checked,

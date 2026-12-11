@@ -30,7 +30,7 @@ async def serve(listener, binding, emit):
                  if name not in {'OPENAI_API_KEY', 'RASA_LICENSE'}}
     child_env['PYTHONPATH'] = os.pathsep.join((str(ROOT), str(ROOT / 'agents/langgraph_native')))
     argv = [binding['policy_python'], '-B', '-m', 'harness.crewai_policy_worker']
-    usage, observations, senders = {}, defaultdict(list), set()
+    usage, observations, recorded, senders = {}, defaultdict(list), defaultdict(int), set()
     async with policy_process(argv, cwd=ROOT, env=child_env, timeout=60, require_receipt=True,
                               stderr=sys.stderr) as child:
         ready = await child.exchange(binding)
@@ -45,7 +45,10 @@ async def serve(listener, binding, emit):
 
             def policy_factory(sender_id, observe, note):
                 async def exchange(operation):
-                    result = await child.exchange({'sender': sender_id, 'operation': operation})
+                    pending = observations[sender_id][recorded[sender_id]:]
+                    result = await child.exchange({'sender': sender_id, 'operation': operation,
+                                                   'agent_usage': pending})
+                    recorded[sender_id] += len(pending)
                     usage[sender_id] = result.pop('usage')
                     return result
 
@@ -59,10 +62,9 @@ async def serve(listener, binding, emit):
                                 lambda row: observations[sender].append(row))
 
         def usage_payload(sender):
-            # CrewAI agent usage is retained separately until it can be priced in
-            # the policy environment; never present an incomplete sum as final.
             payload = dict(usage.get(sender, {'status': 'not_found', 'session_id': sender}))
-            payload.update(cost=None, cost_status='partial', agent_usage=observations[sender])
+            if recorded[sender] != len(observations[sender]):
+                payload.update(cost=None, cost_status='partial', unknown_agent_usage=True)
             return payload
 
         app = crewai_stock_app(open_sender, usage_payload)
