@@ -19,6 +19,12 @@ class LiveWiringTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('qualified durable unit admission', result.stderr)
 
+    def test_execute_refuses_without_admission_callback(self):
+        with self.assertRaisesRegex(PermissionError, 'admission'):
+            asyncio.run(execute('langchain', project=ROOT, scratch=ROOT, tokenizer=ROOT,
+                log_dir=ROOT, timestamp='fixture', runs=1, max_conversations=1, api_key='synthetic',
+                worker_python=sys.executable))
+
     def test_services_route_worker_and_shutdown_without_keys(self):
         events = []
         @contextmanager
@@ -43,7 +49,8 @@ class LiveWiringTests(unittest.TestCase):
         with TemporaryDirectory(dir=ROOT) as tmp:
             result = asyncio.run(execute('langchain', project=ROOT, scratch=ROOT, tokenizer=ROOT,
                 log_dir=Path(tmp), timestamp='fixture', runs=1, max_conversations=1, api_key='synthetic',
-                gateway=gateway, mcp=mcp, runner=runner, worker_python=sys.executable))
+                gateway=gateway, mcp=mcp, runner=runner, worker_python=sys.executable,
+                admit_request=lambda *_: True))
             self.assertIn('stopped', (Path(tmp) / 'worker-shutdown.json').read_text())
         self.assertEqual(result, [{'state': 'stopped'}])
         self.assertEqual(events, [('start', 'agent'), ('start', 'retrieval'), ('start', 'mcp'),
@@ -83,5 +90,6 @@ sys.stdin.read(); listener.close(); print(json.dumps({'state':'stopped','convers
         with TemporaryDirectory(dir=ROOT) as tmp:
             result = asyncio.run(execute('langchain', project=ROOT, scratch=ROOT, tokenizer=ROOT,
                 log_dir=Path(tmp), timestamp='fixture', runs=1, max_conversations=1, api_key='synthetic',
-                evaluate=evaluator, gateway=gateway, mcp=mcp, runner=runner, worker_python=sys.executable))
+                evaluate=evaluator, gateway=gateway, mcp=mcp, runner=runner, worker_python=sys.executable,
+                admit_request=lambda *_: True))
             self.assertEqual(result, [{'state': 'stopped', 'conversations': 1}])
