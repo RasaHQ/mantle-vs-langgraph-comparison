@@ -54,6 +54,12 @@ def provider_gateway(capability, api_key, *, role, admit, connection_factory=Non
                 model = 'gpt-5.2' if role == 'agent' else 'text-embedding-3-large'
                 if self.path not in allowed or payload.get('model') != model:
                     raise ValueError('request does not match the registered route')
+                if role == 'agent':
+                    reasoning = (payload.get('reasoning', {}).get('effort')
+                                 if self.path == '/v1/responses' and isinstance(payload.get('reasoning'), dict)
+                                 else payload.get('reasoning_effort'))
+                    if reasoning != 'none':
+                        raise ValueError('request does not match the registered reasoning effort')
             except (ValueError, TypeError, UnicodeError):
                 self.fail(400)
                 return
