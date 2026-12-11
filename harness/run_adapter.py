@@ -6,6 +6,7 @@ metered gateway and evaluator lifecycle are implemented and tested.
 import argparse
 import http.client
 import json
+import os
 from pathlib import Path
 import secrets
 import subprocess
@@ -53,6 +54,9 @@ def main(argv=None):
     parser.add_argument("--results-dir", type=Path, default=Path("results"))
     args = parser.parse_args(argv)
     if not args.dry_run:
+        if not os.environ.get("RASA_BENCH_CREDENTIAL_FILE"):
+            parser.error("Missing RASA_BENCH_CREDENTIAL_FILE; live acquisition also requires qualified durable unit admission")
+        parser.error("Live acquisition requires qualified durable unit admission; credentials were not read")
         python = ROOT / ".venv-rasa" / "bin" / "python"
         if not python.is_file():
             parser.error("Rasa evaluator environment is missing; run ./setup.sh first")

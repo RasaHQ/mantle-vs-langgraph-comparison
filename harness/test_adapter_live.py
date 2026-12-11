@@ -19,6 +19,17 @@ class LiveWiringTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('qualified durable unit admission', result.stderr)
 
+    def test_adapter_command_refuses_no_key_smoke_and_full_run(self):
+        env = {'PATH': '/usr/bin:/bin', 'PYTHONDONTWRITEBYTECODE': '1'}
+        for framework in ('agno', 'crewai', 'deepagents', 'langchain', 'livekit', 'pipecat', 'strands'):
+            for arguments in ([framework], [framework, '--smoke'], ['--smoke', framework]):
+                with self.subTest(arguments=arguments):
+                    result = subprocess.run([str(ROOT / 'run.sh'), *arguments], cwd=ROOT,
+                                            env=env, capture_output=True, text=True)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn('Missing RASA_BENCH_CREDENTIAL_FILE', result.stderr)
+                    self.assertIn('qualified durable unit admission', result.stderr)
+
     def test_execute_refuses_without_admission_callback(self):
         with self.assertRaisesRegex(PermissionError, 'admission'):
             asyncio.run(execute('langchain', project=ROOT, scratch=ROOT, tokenizer=ROOT,
