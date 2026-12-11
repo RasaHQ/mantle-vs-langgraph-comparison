@@ -40,7 +40,7 @@ if [ "$adapters" = 1 ]; then
   mkenv deepagents 3.12 requirements/deepagents.lock.txt
   mkenv pipecat 3.11 requirements/pipecat.lock.txt
   mkenv strands 3.11 requirements/strands.lock.txt
-  mkenv livekit 3.12 requirements/livekit.in
+  mkenv livekit 3.12 requirements/livekit.lock.txt
 fi
 
 if [ ! -f .env ]; then
