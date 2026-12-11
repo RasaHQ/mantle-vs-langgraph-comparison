@@ -23,7 +23,8 @@ def exercise_deepagents():
         raise RuntimeError('Deep Agents environment missing; run ./setup.sh --adapters first')
     env = {key: os.environ[key] for key in ('PATH', 'TMPDIR', 'SYSTEMROOT') if key in os.environ}
     env.update(PYTHONPATH=os.pathsep.join((str(ROOT), str(ROOT / 'agents/langgraph_native'))),
-               PYTHONDONTWRITEBYTECODE='1', PYTEST_DISABLE_PLUGIN_AUTOLOAD='1')
+               PYTHONDONTWRITEBYTECODE='1', PYTEST_DISABLE_PLUGIN_AUTOLOAD='1',
+               LITELLM_LOCAL_MODEL_COST_MAP='True')
     result = subprocess.run([str(python), '-B', '-c', BOOTSTRAP], cwd=ROOT, env=env, timeout=120)
     if result.returncode:
         raise RuntimeError('Deep Agents scripted qualification failed')
