@@ -30,6 +30,9 @@ WORKERS = {
     'livekit': 'agents.livekit.server', 'pipecat': 'harness.pipecat_worker',
     'strands': 'agents.strands.worker',
 }
+# The shared core always binds the stock mock MCP route; Strands accepts that
+# binding (and serves up to 93 conversations) only with --stock-suite.
+WORKER_ARGS = {'strands': ['--stock-suite']}
 
 
 
@@ -101,7 +104,7 @@ async def execute(framework, *, project, scratch, tokenizer, log_dir, timestamp,
         ports = {role: stack.enter_context(gateway(caps[role], api_key, role=role,
                     admit=admit_request)) for role in ('agent', 'retrieval')}
         ports['mcp'] = stack.enter_context(mcp(sys.executable, caps['mcp'], log_path=log_dir / 'mcp.log'))
-        kwargs = dict(worker_argv=[str(python), '-B', '-m', WORKERS[framework]], worker_env=env,
+        kwargs = dict(worker_argv=[str(python), '-B', '-m', WORKERS[framework], *WORKER_ARGS.get(framework, ())], worker_env=env,
                       root=REPO, project=project, timestamp=timestamp, runs=runs,
                       routes={role: (ports[role], caps[role]) for role in ports},
                       scratch=scratch, tokenizer_cache=tokenizer, max_conversations=max_conversations,

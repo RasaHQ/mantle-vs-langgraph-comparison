@@ -1,28 +1,29 @@
-# Strands text benchmark agent
+# Strands text agent
 
 The Strands Agents SDK runs GPT-5.2 through the Responses stream with reasoning
-effort set to none and state kept in the process. Its sequential tool executor
-uses the shared reference policy, stock mock MCP tools and reference knowledge
-index. The evaluator runs the frozen simulator, judge and scenarios.
+effort `none` and state kept in the process. Its sequential tool executor uses
+the shared reference policy, the stock mock MCP tools and the reference
+knowledge index. The recorded setup allows up to 80 model calls per turn.
+`./setup.sh --adapters` installs the Python 3.11 environment from
+`requirements/strands.lock.txt`.
 
-Sync a Python 3.11 worker environment from `requirements/strands.lock.txt`.
-The worker uses the comparison root and `agents/langgraph_native` on
-`PYTHONPATH`. Provide a verified tokenizer cache with the stock
-`cl100k_base` and `o200k_base` tables before offline execution.
+```sh
+./run.sh strands --dry-run
+./run.sh strands --smoke
+```
 
-The controller launches `agents.strands.worker` with an inherited loopback
-listener, separate admitted agent and retrieval bindings on stdin and an
-owned scratch directory. Closing stdin shuts the worker down. Each worker
-serves one evaluator conversation. The evaluator entry point is
-`agents.strands.evaluate.evaluate_attempt`. Its admission context verifies
-release and obtains a shared atomic reservation before starting the worker.
-The controller manages the comparison's aggregate concurrency and separate
-simulator and judge bindings. The result sidecar binds scorer registration
-and scenario hashes without modifying the original scorer artifact.
+The dry run starts the real Strands worker exactly as a run does, against the
+shared mock MCP server and a verified tokenizer cache. It then holds one
+scripted bill-inquiry conversation: a local Responses stream replays two tool
+calls and a reply, and fixed embeddings stand in for retrieval. Usage is
+recorded and the worker shuts down cleanly. The dry run makes no provider calls
+and reads no key. It does not run the evaluator, simulator or judge. The smoke
+command runs one short conversation. A smoke or full run needs `OPENAI_API_KEY`
+and `RASA_LICENSE` in the environment or `.env`, and it calls paid providers.
 
-For the stock suite, add `--stock-suite` to the same start command. The binding
-also includes `mcp_port` and `mcp_token` for the stock launcher's mock MCP
-listener. One Strands listener serves up to 93 independent conversations.
-The stock evaluator schedules 15 at a time. Shutdown writes
-`strands-native-receipt.json` in the fresh private scratch directory and
-reports the receipt name on stdout.
+The worker is `agents.strands.worker --stock-suite`. It takes an inherited
+loopback listener and, on stdin, separate model, retrieval and mock-tool routes,
+each with its own capability, plus local scratch and tokenizer directories.
+One worker serves up to 93 conversations. Closing stdin shuts it down and writes
+`strands-native-receipt.json` in the scratch directory. The evaluator uses the
+shared Rasa environment and the stock simulator and judge.

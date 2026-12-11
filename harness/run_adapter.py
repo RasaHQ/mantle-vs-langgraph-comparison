@@ -29,7 +29,7 @@ BINDINGS = {
     "langchain": {"module": "agents.langchain.worker", "environment": ".venv-langchain", "binding": "flat", "fixture": None},
     "livekit": {"module": "agents.livekit.server", "environment": ".venv-livekit", "binding": "flat", "fixture": "agents.livekit.qualify"},
     "pipecat": {"module": "agents.pipecat.server", "environment": ".venv-pipecat", "binding": "file", "fixture": None},
-    "strands": {"module": "agents.strands.worker", "environment": ".venv-strands", "binding": "flat", "fixture": None},
+    "strands": {"module": "agents.strands.worker", "environment": ".venv-strands", "binding": "flat", "fixture": "harness.strands_fixture"},
 }
 
 
@@ -81,6 +81,10 @@ def main(argv=None):
     if args.framework == 'crewai':
         with tempfile.TemporaryDirectory(prefix='crewai-dry-run-') as directory:
             return subprocess.call([sys.executable, str(ROOT / 'harness' / 'crewai_fixture.py'),
+                                    '--scratch', directory], cwd=ROOT)
+    if args.framework == 'strands':
+        with tempfile.TemporaryDirectory(prefix='strands-dry-run-') as directory:
+            return subprocess.call([sys.executable, str(ROOT / 'harness' / 'strands_fixture.py'),
                                     '--scratch', directory], cwd=ROOT)
     fixture_exercised = False
     fixture_report = {}

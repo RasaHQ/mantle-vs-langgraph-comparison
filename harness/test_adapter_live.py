@@ -120,6 +120,25 @@ class LiveWiringTests(unittest.TestCase):
                 api_key='synthetic', gateway=gateway, mcp=mcp, runner=runner,
                 worker_python=sys.executable))
 
+    def test_strands_starts_with_stock_suite_binding(self):
+        @contextmanager
+        def gateway(_capability, _key, *, role, admit):
+            yield {'agent': 21001, 'retrieval': 21002}[role]
+        @contextmanager
+        def mcp(_python, _capability, *, log_path):
+            yield 21003
+        async def runner(framework, **kwargs):
+            self.assertEqual(framework, 'strands')
+            # The shared binding always carries mcp_port and mcp_token, which
+            # the Strands worker accepts only in its stock-suite mode.
+            self.assertEqual(kwargs['worker_argv'][-3:], ['-m', 'agents.strands.worker', '--stock-suite'])
+            kwargs['record_shutdown']({'state': 'stopped'})
+        with TemporaryDirectory(dir=ROOT) as tmp:
+            asyncio.run(execute('strands', project=ROOT, scratch=ROOT, tokenizer=ROOT,
+                log_dir=Path(tmp), timestamp='fixture', runs=1, max_conversations=1,
+                api_key='synthetic', gateway=gateway, mcp=mcp, runner=runner,
+                worker_python=sys.executable))
+
     def test_real_worker_socket_gateway_and_shutdown_with_scripted_responses(self):
         import socket
         from adapter_lifecycle import run_worker_evaluation
