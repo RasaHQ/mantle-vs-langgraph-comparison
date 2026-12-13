@@ -16,7 +16,7 @@ import tempfile
 from adapter_lifecycle import run_worker_evaluation
 from adapter_mcp import mock_mcp
 from provider_gateway import provider_gateway
-from run import REPO, git_commit, prepare_environment, route_harness_logs, stage
+from run import REPO, git_commit, harness_failure_exit, prepare_environment, route_harness_logs, stage
 
 RECORDED_COST = {
     'agno': (10.81, False), 'crewai': (11.59, True), 'deepagents': (12.52, True),
@@ -101,14 +101,16 @@ async def execute(framework, *, project, scratch, tokenizer, log_dir, timestamp,
         temporary.write_text(json.dumps(record, indent=2) + '\n', encoding='utf-8')
         os.replace(temporary, shutdown_file)
     with ExitStack() as stack:
+        # Each gateway logs one line per request event (route, status, time; never a body or key)
+        # so that a worker that stops answering leaves evidence of what it was waiting on.
         ports = {role: stack.enter_context(gateway(caps[role], api_key, role=role,
-                    admit=admit_request)) for role in ('agent', 'retrieval')}
+                    admit=admit_request, log_path=log_dir / 'gateway.log')) for role in ('agent', 'retrieval')}
         ports['mcp'] = stack.enter_context(mcp(sys.executable, caps['mcp'], log_path=log_dir / 'mcp.log'))
         kwargs = dict(worker_argv=[str(python), '-B', '-m', WORKERS[framework], *WORKER_ARGS.get(framework, ())], worker_env=env,
                       root=REPO, project=project, timestamp=timestamp, runs=runs,
                       routes={role: (ports[role], caps[role]) for role in ports},
                       scratch=scratch, tokenizer_cache=tokenizer, max_conversations=max_conversations,
-                      record_shutdown=record_shutdown)
+                      record_shutdown=record_shutdown, worker_log=log_dir / 'worker.log')
         if evaluate is not None:
             kwargs['evaluate'] = evaluate
         await runner(framework, **kwargs)
@@ -154,7 +156,9 @@ def main():
     (out / 'run_info.json').write_text(json.dumps({'framework': args.framework,
         'repo_commit': git_commit(), 'runs_per_scenario': runs, 'smoke': args.smoke,
         'worker_shutdown': records}, indent=2) + '\n', encoding='utf-8')
-    print(f'Results: {out}')
+    print(f'Results: {out}', flush=True)
+    # Results are written either way; a non-zero exit says some conversations have no verdict.
+    sys.exit(harness_failure_exit([(args.framework, out)]))
 
 
 if __name__ == '__main__':

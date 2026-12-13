@@ -238,7 +238,10 @@ def start_langgraph(setup: Setup, project: Path, log_dir: Path) -> subprocess.Po
     )
     wait_until(lambda: http_ok(f"http://127.0.0.1:{LANGGRAPH_PORT}/status"), proc, 180, "LangGraph server", log_path)
     if "Knowledge index unavailable" in log_path.read_text(encoding="utf-8"):
-        raise RuntimeError(f"LangGraph knowledge index failed to build; see {log_path}")
+        # The caller only stops servers this function returns, so stop this one here;
+        # otherwise it keeps port 5007 and the next set refuses to start.
+        stop(proc)
+        raise RuntimeError(f"LangGraph knowledge index failed to build; stopped the server; see {log_path}")
     return proc
 
 
@@ -367,6 +370,42 @@ def count_timeouts(log_dir: Path) -> dict:
         ),
         "agent_llm_timeouts": count(log_dir / "server.log", lambda line: bool(_AGENT_LLM_TIMEOUT.search(line))),
     }
+
+
+# Exit status when every set finished and its results were written, but at least one
+# conversation failed for a harness reason rather than on the agent's merits.
+EXIT_HARNESS_FAILURE = 3
+
+
+def harness_failures(out_dir: Path) -> Optional[int]:
+    """Conversations in one set that failed for harness reasons, from the evaluator's summary.json.
+
+    The evaluator counts a run as errored when it timed out, was cancelled, raised,
+    or its judge failed (``runs_errored``); such a run has no verdict on the agent.
+    Returns None when the set has no summary.json, i.e. no conversation completed.
+    """
+    try:
+        entries = json.loads((out_dir / "summary.json").read_text(encoding="utf-8"))["entries"]
+        return sum(int(entry.get("runs_errored") or 0) for entry in entries)
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def harness_failure_exit(sets: list[tuple[str, Path]]) -> int:
+    """Print each set with harness failures and return the exit status for the whole command."""
+    status = 0
+    for name, out_dir in sets:
+        failed = harness_failures(out_dir)
+        if failed == 0:
+            continue
+        status = EXIT_HARNESS_FAILURE
+        if failed is None:
+            print(f"{name}: no summary.json in {out_dir}; no conversation completed.", file=sys.stderr, flush=True)
+        else:
+            print(f"{name}: {failed} conversation(s) failed for harness reasons (timed out, cancelled or errored), "
+                  f"not on the agent's merits; they count as failures. See {out_dir / 'summary.txt'} and logs/.",
+                  file=sys.stderr, flush=True)
+    return status
 
 
 def run_set(setup: Setup, runs: int, only: Optional[list[str]], results_dir: Path) -> Path:
@@ -572,14 +611,17 @@ def main() -> None:
     prepare_environment()
     # Interleave setups (set 1 of each, then set 2 of each, ...) so drift in the
     # OpenAI API over a long run affects every setup alike.
+    finished: list[tuple[str, Path]] = []
     for i in range(1, args.sets + 1):
         for name in args.setups:
             log(f"=== {name}: set {i}/{args.sets}")
             setup = SETUPS[name]
             if args.parallelism:
                 setup = replace(setup, parallelism=args.parallelism)
-            run_set(setup, args.runs, args.scenario, results_dir)
+            finished.append((name, run_set(setup, args.runs, args.scenario, results_dir)))
     subprocess.run([sys.executable, str(REPO / "harness" / "compare.py"), str(results_dir)], check=True)
+    # Results and tables are written either way; a non-zero exit says some conversations have no verdict.
+    sys.exit(harness_failure_exit(finished))
 
 
 if __name__ == "__main__":

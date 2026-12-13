@@ -1,4 +1,6 @@
 import http.client
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 from provider_gateway import provider_gateway
 
@@ -50,6 +52,52 @@ class ProviderGatewayTests(unittest.TestCase):
                 response.read()
                 conn.close()
         self.assertEqual(calls, [])
+
+    def test_log_records_each_request_without_body_header_or_key(self):
+        calls = []
+        key = 'c' * 32
+        body = '{"model": "gpt-5.2", "reasoning": {"effort": "none"}, "input": "body-marker"}'
+        with TemporaryDirectory() as tmp:
+            log = Path(tmp) / 'gateway.log'
+            with provider_gateway(key, 'secret-key-marker', role='agent', admit=lambda *_: True,
+                                  connection_factory=lambda: Connection(calls), log_path=log) as port:
+                for capability in ('bad-capability-marker', key):
+                    conn = http.client.HTTPConnection('127.0.0.1', port, timeout=2)
+                    conn.request('POST', '/v1/responses', body, {'Authorization': 'Bearer ' + capability})
+                    conn.getresponse().read()
+                    conn.close()
+            text = log.read_text()
+        lines = text.splitlines()
+        self.assertEqual(len(lines), 3, text)
+        self.assertIn('agent #1 POST /v1/responses refused 401', lines[0])
+        self.assertIn('agent #2 POST /v1/responses relayed model=gpt-5.2', lines[1])
+        self.assertRegex(lines[2], r'agent #2 POST /v1/responses done 200 in \d+\.\ds, 25 bytes$')
+        for secret in ('secret-key-marker', key, 'body-marker', 'bad-capability-marker'):
+            self.assertNotIn(secret, text)
+
+    def test_log_shows_a_request_that_never_got_an_answer(self):
+        class Hanging(Connection):
+            def getresponse(self): raise TimeoutError('upstream did not answer')
+        with TemporaryDirectory() as tmp:
+            log = Path(tmp) / 'gateway.log'
+            with provider_gateway('x' * 32, 'fixture-key', role='agent', admit=lambda *_: True,
+                                  connection_factory=lambda: Hanging([]), log_path=log) as port:
+                conn = http.client.HTTPConnection('127.0.0.1', port, timeout=2)
+                conn.request('POST', '/v1/chat/completions', '{"model": "gpt-5.2", "reasoning_effort": "none"}',
+                             {'Authorization': 'Bearer ' + 'x' * 32})
+                with self.assertRaises((http.client.HTTPException, OSError)):
+                    conn.getresponse()
+                conn.close()
+            lines = log.read_text().splitlines()
+        self.assertIn('relayed model=gpt-5.2', lines[0])
+        self.assertRegex(lines[1], r'failed TimeoutError after \d+\.\ds \(upstream status None, 0 bytes relayed\)$')
+
+    def test_no_log_file_without_log_path(self):
+        with TemporaryDirectory() as tmp:
+            with provider_gateway('x' * 32, 'fixture-key', role='agent', admit=lambda *_: True,
+                                  connection_factory=lambda: Connection([])):
+                pass
+            self.assertEqual(list(Path(tmp).iterdir()), [])
 
     def test_refuses_agent_request_with_unregistered_reasoning(self):
         calls = []

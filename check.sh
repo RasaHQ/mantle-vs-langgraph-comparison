@@ -29,6 +29,13 @@ sha256_check --quiet results/harness-2026-12-01/ADAPTER-SHA256SUMS; result "adap
 .venv-rasa/bin/python -B harness/compare.py results >/dev/null && git diff --quiet -- results/README.md
 result "harness/compare.py rebuilds results/README.md unchanged" $?
 ./run.sh --dry-run; result "./run.sh --dry-run" $?
+# harness_test FILE: a harness unit test, run by module name with harness/ importable, in .venv-rasa.
+harness_test() {
+  local module=${1%.py}
+  PYTHONPATH="$PYTHONPATH:$PWD/harness" .venv-rasa/bin/python -B -m unittest -q "${module//\//.}"
+  result "$1 (.venv-rasa)" $?
+}
+harness_test harness/test_run_exit.py
 
 if [ "$adapters" = 1 ]; then
   # test ENV FILE: files that import pytest run under pytest; the others by module name with unittest.
@@ -56,6 +63,9 @@ if [ "$adapters" = 1 ]; then
   test_file rasa agents/pipecat/test_evaluate.py
   test_file pipecat agents/pipecat/test_server.py
   test_file langgraph agents/shared_policy/test_catalog.py
+  for f in harness/test_adapter_process.py harness/test_adapter_lifecycle.py harness/test_adapter_live.py harness/test_provider_gateway.py; do
+    harness_test "$f"
+  done
   # LiveKit and Strands have no offline tests: check that their workers import in their own environments.
   .venv-livekit/bin/python -B -c 'import agents.livekit.worker, agents.livekit.server'; result "agents.livekit worker and server import (.venv-livekit)" $?
   .venv-strands/bin/python -B -c 'import agents.strands.worker'; result "agents.strands worker imports (.venv-strands)" $?

@@ -74,8 +74,9 @@ class LiveWiringTests(unittest.TestCase):
     def test_services_route_worker_and_shutdown_without_keys(self):
         events = []
         @contextmanager
-        def gateway(capability, api_key, *, role, admit):
+        def gateway(capability, api_key, *, role, admit, log_path=None):
             self.assertEqual(api_key, 'synthetic')
+            events.append(('gateway log', log_path.name))
             self.assertTrue(admit(role, '/fixture', {}))
             events.append(('start', role))
             try: yield {'agent': 21001, 'retrieval': 21002}[role]
@@ -91,6 +92,7 @@ class LiveWiringTests(unittest.TestCase):
             self.assertEqual(kwargs['worker_env']['MCP_BANKING_TOKEN'], kwargs['routes']['mcp'][1])
             self.assertEqual({k: v[0] for k, v in kwargs['routes'].items()},
                              {'agent': 21001, 'retrieval': 21002, 'mcp': 21003})
+            events.append(('worker log', kwargs['worker_log'].name))
             events.append('evaluate')
             kwargs['record_shutdown']({'state': 'stopped'})
         with TemporaryDirectory(dir=ROOT) as tmp:
@@ -100,12 +102,14 @@ class LiveWiringTests(unittest.TestCase):
                 admit_request=lambda *_: True))
             self.assertIn('stopped', (Path(tmp) / 'worker-shutdown.json').read_text())
         self.assertEqual(result, [{'state': 'stopped'}])
-        self.assertEqual(events, [('start', 'agent'), ('start', 'retrieval'), ('start', 'mcp'),
-                                  'evaluate', ('stop', 'mcp'), ('stop', 'retrieval'), ('stop', 'agent')])
+        self.assertEqual(events, [('gateway log', 'gateway.log'), ('start', 'agent'),
+                                  ('gateway log', 'gateway.log'), ('start', 'retrieval'), ('start', 'mcp'),
+                                  ('worker log', 'worker.log'), 'evaluate',
+                                  ('stop', 'mcp'), ('stop', 'retrieval'), ('stop', 'agent')])
 
     def test_crewai_selects_supervised_server_entry(self):
         @contextmanager
-        def gateway(_capability, _key, *, role, admit):
+        def gateway(_capability, _key, *, role, admit, log_path=None):
             yield {'agent': 21001, 'retrieval': 21002}[role]
         @contextmanager
         def mcp(_python, _capability, *, log_path):
@@ -122,7 +126,7 @@ class LiveWiringTests(unittest.TestCase):
 
     def test_strands_starts_with_stock_suite_binding(self):
         @contextmanager
-        def gateway(_capability, _key, *, role, admit):
+        def gateway(_capability, _key, *, role, admit, log_path=None):
             yield {'agent': 21001, 'retrieval': 21002}[role]
         @contextmanager
         def mcp(_python, _capability, *, log_path):
@@ -154,7 +158,7 @@ client,_=listener.accept(); client.sendall(b'fixture'); client.close()
 sys.stdin.read(); listener.close(); print(json.dumps({'state':'stopped','conversations':1}),flush=True)
 '''
         @contextmanager
-        def gateway(capability, _key, *, role, admit):
+        def gateway(capability, _key, *, role, admit, log_path=None):
             with fixture_gateway(capability, lambda path, body: {'fixture': role}) as port:
                 yield port
         @contextmanager

@@ -181,7 +181,9 @@ Costs are the 1 December first-run figures in [summary.json](results/harness-202
 3. Calls rasa-pro's evaluation harness (`rasa.builder.copilot.mcp_server.tools.evaluate_agent.run_scenarios`) with the scenarios and `harness/conftest.yml`. The simulated customer and the judge are `gpt-5.1` with no reasoning and no caching.
 4. Copies the results to `<results folder>/<setup>/<timestamp>/` (`results/` unless you pass `--results-dir`).
 
-Server logs go to `logs/`, which is not committed.
+Server logs go to `logs/`, which is not committed. For the seven additional frameworks, `logs/<framework>_<timestamp>/` also holds `worker.log`, the agent worker's own error output, and `gateway.log`, one line for each OpenAI request the worker made: route, status, time and size, never a request body or key. A request with a `relayed` line and no `done` line never got an answer.
+
+**Exit status.** `./run.sh` exits 0 when every conversation got a verdict, passed or failed. It exits 3 when the results were written but at least one conversation failed for a harness reason (timed out, cancelled or errored) rather than on the agent's merits. Those conversations count as failures in the tables, and `summary.txt` in the results folder names them. Any other non-zero status means the command stopped early; its output says why.
 
 | Setting | `mantle` | `lg` | `lg-high` |
 |---|---:|---:|---:|

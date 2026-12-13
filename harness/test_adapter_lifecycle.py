@@ -33,6 +33,25 @@ class LifecycleTests(unittest.TestCase):
         self.assertEqual(events, [('start', 21001), ('evaluate', 'langchain',
                           'http://127.0.0.1:12345', 1), ('stop',), ('record', 'stopped')])
 
+    def test_worker_stderr_is_kept_in_worker_log(self):
+        import sys
+        from tempfile import TemporaryDirectory
+        program = r'''import json,socket,sys
+listener=socket.socket(fileno=int(sys.argv[-1])); json.loads(sys.stdin.readline())
+print('worker-stderr-marker', file=sys.stderr, flush=True)
+print(json.dumps({'state':'ready'}),flush=True)
+sys.stdin.read(); listener.close(); print(json.dumps({'state':'stopped'}),flush=True)
+'''
+        async def evaluate(framework, project, url, timestamp, runs):
+            pass
+        with TemporaryDirectory() as tmp:
+            log = Path(tmp) / 'worker.log'
+            asyncio.run(run_worker_evaluation('langchain', worker_argv=[sys.executable, '-c', program],
+                worker_env={}, root=ROOT, project=ROOT, timestamp='fixture', runs=1, routes=ROUTES,
+                scratch=ROOT, tokenizer_cache=ROOT, max_conversations=1,
+                record_shutdown=lambda _: None, evaluate=evaluate, worker_log=log))
+            self.assertIn('worker-stderr-marker', log.read_text())
+
     def test_credentials_never_reach_worker(self):
         with self.assertRaisesRegex(ValueError, 'credentials'):
             asyncio.run(run_worker_evaluation('langchain', worker_argv=['worker'],
