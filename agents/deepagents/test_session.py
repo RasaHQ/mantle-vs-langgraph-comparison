@@ -231,3 +231,33 @@ def test_policy_spoken_lines_stay_out_of_the_model_history():
             assert not set(lines) & policy_lines
 
     asyncio.run(run())
+
+
+def test_a_resumed_turn_ends_on_the_customer_message_without_an_agent_name():
+    """As in the LangChain lane: notes the policy adds while resuming come before the
+    customer's message, and model messages carry no agent name (13 December)."""
+    slug, turns, _ = next(sample for sample in SAMPLES if sample[0] == "stolen_sim_happy_path")
+
+    async def run():
+        wire = ScriptedWire()
+        async with httpx.AsyncClient(transport=httpx.MockTransport(wire)) as http:
+            model = ChatOpenAI(
+                model="gpt-5.2", reasoning_effort="none", api_key="synthetic-capability",
+                base_url="http://127.0.0.1/v1", http_async_client=http, max_retries=0,
+            )
+            session = StockDeepAgents(slug, model, load_config(), Knowledge(), [billing_tool()],
+                                      lambda _: None, lambda *_: None)
+            try:
+                await session.start()
+                for text, steps in turns:
+                    wire.steps.extend(steps)
+                    await session.turn(text)
+            finally:
+                await session.aclose()
+        resumed = wire.requests[-1]["messages"]
+        assert resumed[-2] == {"role": "user", "content": "Yes"}
+        assert resumed[-1]["role"] == "system"  # the turn's binding context, as in LangChain
+        assert any(message["role"] == "system" for message in resumed[1:-2])
+        assert all("name" not in message for message in resumed if message["role"] == "assistant")
+
+    asyncio.run(run())

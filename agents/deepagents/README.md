@@ -39,13 +39,17 @@ fetch itself.
 
 ## What the model sees
 
-As in the LangChain lane, the model's history holds the greeting, the customer's
-turns and the model's own messages and tool results. Lines the shared policy speaks
-itself, such as the question of a tool that waits for the customer, go to the
-customer but not into that history.
+The lane sends the model the same requests as the LangChain lane: byte for byte on
+the four scripted samples in `test_session.py`. The history holds the greeting, the
+customer's turns and the model's own messages and tool results. Lines the shared
+policy speaks itself, such as the question of a tool that waits for the customer, go
+to the customer but not into that history. At the start of a turn, notes the policy
+adds while resuming come first and the customer's message last. Model messages carry
+no agent name.
 
-Until 13 December this lane also added those policy lines to the history, which the
-LangChain lane never did. After a resumed card-replacement turn the history then
+Until 13 December this lane also added those policy lines to the history, put the
+customer's message before the policy's notes, and named its model messages; the
+LangChain lane did none of these. After a resumed card-replacement turn the history then
 ended on an assistant line, and the model repeated no-op `record_reason` and
 `record_transactions_verdict` calls until the turn timed out. The turn was not
 cancelled: it kept calling the model, the resends queued behind it, and its spend

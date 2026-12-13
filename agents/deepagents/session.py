@@ -142,7 +142,7 @@ class StockDeepAgents:
         self.settings = {"configurable": {"thread_id": sender}, "recursion_limit": 16}
         self.graph = create_deep_agent(
             model=model, tools=graph_tools, middleware=[PolicyMiddleware(self)],
-            backend=StateBackend(), checkpointer=self.checkpointer, name="benchmark-stock-deepagents",
+            backend=StateBackend(), checkpointer=self.checkpointer,
         )
 
     def record(self, event):
@@ -192,11 +192,14 @@ class StockDeepAgents:
             ) from error
 
     async def _turn(self, text):
-        self.pending_messages.append(HumanMessage(content=text))
+        # Same order as the LangChain lane: notes the policy adds while resuming, then
+        # the resumed tool result (replacing its placeholder in place), then the
+        # customer's message last, so the model answers the customer.
         resumed = await self.policy.begin(text)
         if resumed is not None:
             call_id, result = resumed
             self.pending_messages.append(ToolMessage(content=result, tool_call_id=call_id, id=call_id))
+        self.pending_messages.append(HumanMessage(content=text))
         for _ in range(MAX_TOOL_STEPS):
             if self.policy.stopped:
                 break
