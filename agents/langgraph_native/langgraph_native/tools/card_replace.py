@@ -230,23 +230,30 @@ def check_wallet_eligibility_and_status(memory: Memory, card_id: str) -> Outcome
     )
 
 
-_DECLINE_WORDS = frozenset(
-    {"no", "not", "dont", "don", "nope", "nah", "never", "without", "skip", "cancel",
-     "stop"}
+# Words a short, plain wallet choice is made of: "Apple Pay, please", "Yes, add it
+# to Google Pay". Any other word (a refusal, a preference, a question) means the
+# reply is not an unambiguous choice.
+_WALLET_CHOICE_WORDS = frozenset(
+    {
+        "apple", "google", "pay", "yes", "yeah", "yep", "sure", "ok", "okay",
+        "please", "thanks", "thank", "you", "add", "it", "to", "in", "into", "on",
+        "put", "my", "the", "card", "use", "go", "with", "i", "d", "like", "want",
+        "would", "let", "s", "lets", "that", "one", "great", "perfect",
+    }
 )
 
 
 def wallet_answer(text: str) -> str | None:
-    """Returns "yes" when the customer names a wallet without declining.
+    """Returns "yes" only for a plain choice of wallet, such as "Apple Pay, please".
 
-    Naming a wallet ("Apple Pay, please") answers the wallet offer. A reply that
-    names a wallet but also declines ("No, I don't want it in Apple Pay") is not
-    consent: it returns None, so the normal yes/no classification decides.
+    Anything else that names a wallet (a refusal, a preference for the physical
+    card, a question about the wallet) returns None, so the normal yes/no
+    classification decides.
     """
-    if named_wallet(text) is None:
+    if "?" in text or named_wallet(text) is None:
         return None
     words = "".join(ch if ch.isalnum() else " " for ch in text.lower()).split()
-    if _DECLINE_WORDS.intersection(words):
+    if not set(words) <= _WALLET_CHOICE_WORDS:
         return None
     return "yes"
 
