@@ -29,8 +29,9 @@ NOT_A_CHOICE = [
     "Maybe later for Apple Pay",
     "Only the physical card, I never use Google Pay",
 ]
-# Replies the wording itself leaves unanswered: a yes taken back, or both
-# wallets without a choice. Nothing is added; the customer is asked again.
+# Replies that are not a plain choice but start with a yes word (which the
+# general classifier would take as consent unread), or name both wallets
+# without a choice. Nothing is added; the customer is asked again.
 UNCLEAR = [
     "Yes, actually, don't add it to Apple Pay",
     "Yes, but not Apple Pay",
@@ -38,6 +39,9 @@ UNCLEAR = [
     "Apple Pay, Google Pay",
     "Apple Pay or Google Pay, whichever",
     "Yes, Apple Pay or Google Pay",
+    "Yes, leave it off Apple Pay",
+    "Yesterday I removed my card from Apple Pay",
+    "Okay, but I never use Apple Pay",
 ]
 # Plain choices of a wallet, with the wallet they pick.
 CHOICES = [
