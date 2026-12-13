@@ -230,6 +230,54 @@ def check_wallet_eligibility_and_status(memory: Memory, card_id: str) -> Outcome
     )
 
 
+# Words a short, plain wallet choice is made of: "Apple Pay, please", "Yes, add it
+# to Google Pay". Any other word (a refusal, a preference, a question) means the
+# reply is not an unambiguous choice.
+_WALLET_CHOICE_WORDS = frozenset(
+    {
+        "apple", "google", "pay", "yes", "yeah", "yep", "sure", "ok", "okay",
+        "please", "thanks", "thank", "you", "add", "it", "to", "in", "into", "on",
+        "put", "my", "the", "card", "use", "go", "with", "i", "d", "like", "want",
+        "would", "let", "s", "lets", "that", "one", "great", "perfect",
+    }
+)
+
+
+# Words that turn a reply into a refusal or a reversal ("don't", "not", ...).
+_DECLINE_WORDS = frozenset(
+    {"no", "not", "dont", "don", "nope", "nah", "never", "without", "skip",
+     "cancel", "stop"}
+)
+_YES_WORDS = frozenset({"yes", "yeah", "yep", "yup", "sure", "ok", "okay"})
+
+
+def wallet_answer(text: str) -> str | None:
+    """Answers the wallet offer where the reply's wording settles it.
+
+    "yes" only for a plain choice of one wallet ("Apple Pay, please"). "other"
+    (not answered: nothing is added and the customer is asked again) for a reply
+    that names both wallets without a clear no ("Apple Pay, Google Pay"), and
+    for any other reply that starts with "yes" or a yes word ("Yes, actually,
+    don't add it to Apple Pay", "Yesterday I removed my card from Apple Pay"):
+    the general classifier takes such a start as consent without reading the
+    rest. None otherwise, so the normal yes/no classification decides: a
+    refusal, a preference for the physical card or a question.
+    """
+    words = "".join(ch if ch.isalnum() else " " for ch in text.lower()).split()
+    wallets = {name for name in ("apple", "google") if name in text.lower()}
+    if not wallets:
+        return None
+    refuses = bool(_DECLINE_WORDS.intersection(words))
+    starts_no = words[0] in {"no", "nope", "nah"} and "?" not in text
+    if len(wallets) == 2 and not starts_no:
+        return "other"
+    if "?" not in text and not refuses and set(words) <= _WALLET_CHOICE_WORDS:
+        return "yes"
+    if words[0].startswith("yes") or words[0] in _YES_WORDS:
+        return "other"
+    return None
+
+
 def named_wallet(text: str) -> WalletProvider | None:
     """Returns the wallet the customer named in *text*, if any."""
     lowered = text.lower()
