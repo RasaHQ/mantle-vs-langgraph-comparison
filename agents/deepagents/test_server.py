@@ -158,4 +158,3 @@ def test_a_turn_past_its_deadline_is_cancelled_and_its_resend_fails_at_once():
         assert workers[0].closed
 
     asyncio.run(run())
-
