@@ -113,21 +113,34 @@ def native_agent(policy, model, tools):
     )
 
 
-async def kickoff(agent, messages, scope):
+async def kickoff(agent, messages, scope, draining):
+    """Run one SDK kickoff; on cancellation, seal it and leave its drain to `draining`.
+
+    The pinned SDK can run synchronous model and tool work in threads that a
+    cancellation cannot stop. A cancelled kickoff seals its scope, so those
+    threads cannot start another send, and returns at once: a call already in
+    flight finishes in the background. The owner awaits `draining` before it
+    closes the model client.
+    """
     token = ACTIVE_KICKOFF.set(scope)
     try:
         task = asyncio.create_task(agent.kickoff_async(messages))
         try:
             return await asyncio.shield(task)
         except asyncio.CancelledError:
-            # The pinned SDK can run synchronous model and tool work in threads.
-            # Seal the scope before draining so those threads cannot start another send.
             scope.stopped.set()
             if scope.tool_future is not None:
                 scope.tool_future.cancel()
-            with suppress(Exception):
-                await asyncio.shield(task)
+            draining.add(task)
+            task.add_done_callback(draining.discard)
             raise
     finally:
         scope.stopped.set()
         ACTIVE_KICKOFF.reset(token)
+
+
+async def drain(draining):
+    """Wait for every cancelled kickoff to finish its call in flight."""
+    while draining:
+        with suppress(Exception):
+            await asyncio.gather(*draining, return_exceptions=True)

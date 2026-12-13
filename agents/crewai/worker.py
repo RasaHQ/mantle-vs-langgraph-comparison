@@ -7,7 +7,7 @@ import json
 from threading import Event
 from typing import Any
 
-from .model import Kickoff, crewai_model, kickoff, native_agent
+from .model import Kickoff, crewai_model, drain, kickoff, native_agent
 from .transport import create_app
 
 def arguments_model(name, specification):
@@ -47,6 +47,7 @@ class CrewAIReference:
         self.messages = []
         self.policy = policy_factory(sender, observe, self.note)
         self.call_ids = set()
+        self.draining = set()
 
     def note(self, text):
         self.messages.append({"role": "system", "content": text})
@@ -61,7 +62,10 @@ class CrewAIReference:
             raise ValueError("The stock conversations have no initial tracker events")
 
     async def aclose(self):
-        await self.policy.aclose()
+        try:
+            await drain(self.draining)
+        finally:
+            await self.policy.aclose()
 
     def native_tool(self, schema, scope, loop):
         from crewai.tools.base_tool import Tool
@@ -131,7 +135,7 @@ class CrewAIReference:
             agent = native_agent(binding.prompt, self.model, tools)
             messages = [*self.messages, {"role": "system", "content": binding.context}]
             try:
-                result = await kickoff(agent, messages, scope)
+                result = await kickoff(agent, messages, scope, self.draining)
             except ValueError as error:
                 if scope.empty_reply and str(error) == "Invalid response from LLM call - None or empty.":
                     return list(self.policy.replies)
