@@ -333,9 +333,7 @@ def build_specialists(
             denial="utter_wallet_declined",
             confirm_values=_wallet_confirm_values,
             on_decline=lambda memory, args: CardReplace.changes(wallet_declined=True),
-            override_answer=lambda text: (
-                "yes" if card_replace.named_wallet(text) else None
-            ),
+            override_answer=card_replace.wallet_answer,
             use_answer=lambda args, text: {
                 **args,
                 "wallet_provider": card_replace.named_wallet(text)
