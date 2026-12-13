@@ -19,11 +19,11 @@ class CrewAIEmptyReplyTest(unittest.IsolatedAsyncioTestCase):
             async def binding(self):
                 return SimpleNamespace(prompt="Policy", context="Context", tool_schemas=[])
 
-        async def confirmed_stop(agent, messages, scope):
+        async def confirmed_stop(agent, messages, scope, draining):
             scope.empty_reply = True
             raise ValueError("Invalid response from LLM call - None or empty.")
 
-        async def unconfirmed_stop(agent, messages, scope):
+        async def unconfirmed_stop(agent, messages, scope, draining):
             raise ValueError("Invalid response from LLM call - None or empty.")
 
         worker = CrewAIReference(None, lambda *_: Policy(), "fixture", None)
