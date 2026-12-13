@@ -243,17 +243,35 @@ _WALLET_CHOICE_WORDS = frozenset(
 )
 
 
-def wallet_answer(text: str) -> str | None:
-    """Returns "yes" only for a plain choice of wallet, such as "Apple Pay, please".
+# Words that turn a reply into a refusal or a reversal ("don't", "not", ...).
+_DECLINE_WORDS = frozenset(
+    {"no", "not", "dont", "don", "nope", "nah", "never", "without", "skip",
+     "cancel", "stop"}
+)
+_YES_WORDS = frozenset({"yes", "yeah", "yep", "yup", "sure", "ok", "okay"})
 
-    Anything else that names a wallet (a refusal, a preference for the physical
-    card, a question about the wallet) returns None, so the normal yes/no
-    classification decides.
+
+def wallet_answer(text: str) -> str | None:
+    """Answers the wallet offer where the reply's wording settles it.
+
+    "yes" for a plain choice of one wallet ("Apple Pay, please"). "other" (not
+    answered: nothing is added and the customer is asked again) when the reply
+    starts with yes but takes it back ("Yes, actually, don't add it to Apple
+    Pay"), or names both wallets without choosing one ("Apple Pay, Google
+    Pay"). None otherwise, so the normal yes/no classification decides: a
+    refusal, a preference for the physical card or a question.
     """
-    if "?" in text or named_wallet(text) is None:
-        return None
     words = "".join(ch if ch.isalnum() else " " for ch in text.lower()).split()
-    if not set(words) <= _WALLET_CHOICE_WORDS:
+    wallets = {name for name in ("apple", "google") if name in text.lower()}
+    if not wallets:
+        return None
+    refuses = bool(_DECLINE_WORDS.intersection(words))
+    starts_no = words[0] in {"no", "nope", "nah"} and "?" not in text
+    if refuses and words[0] in _YES_WORDS:
+        return "other"
+    if len(wallets) == 2 and not starts_no:
+        return "other"
+    if "?" in text or refuses or not set(words) <= _WALLET_CHOICE_WORDS:
         return None
     return "yes"
 
