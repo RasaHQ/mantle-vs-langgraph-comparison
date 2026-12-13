@@ -62,6 +62,12 @@ The scenarios are in [`scenarios/`](scenarios): billing (1), cards (11), order s
 
 Both agents run the identical files.
 
+### Known issue in the LangGraph agent
+
+The LangGraph agent can add the card to a digital wallet after the customer says no. When it offers Apple Pay or Google Pay (`provision_digital_wallet` in [`agents/langgraph_native/langgraph_native/specialists.py`](agents/langgraph_native/langgraph_native/specialists.py)), `override_answer` treats any reply that names a wallet as "yes" (`named_wallet` in `tools/card_replace.py` only looks for "apple" or "google"). So "No, I don't want it in Apple Pay or Google Pay" is read as consent and the card is added to Apple Pay. We saw this on 13 December in a diagnostic run of a card-replacement scenario.
+
+The agent is kept exactly as in the original comparison: every published `lg` and `lg-high` row, and the seven additional frameworks, which reuse its shared policy, were measured with this behavior. Mantle is not affected. We have not measured how often it changes a verdict. A possible fix: remove `override_answer` from that tool so the agent's yes/no classifier (`classify`, called from `_confirm` in `tooling.py`) reads the reply, and keep `named_wallet` only to pick the provider (`use_answer`). A fix changes the LangGraph results, so it needs a new measurement.
+
 ## Requirements
 
 - macOS or Linux, and [uv](https://docs.astral.sh/uv/getting-started/installation/). `uv` installs Python 3.11 when needed.
