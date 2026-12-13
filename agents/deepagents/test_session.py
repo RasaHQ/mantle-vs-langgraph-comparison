@@ -196,3 +196,38 @@ def test_stock_transport_keeps_silence_and_allows_long_tool_turns():
                 await worker.aclose()
 
     asyncio.run(run())
+
+
+def test_policy_spoken_lines_stay_out_of_the_model_history():
+    """As in the LangChain lane: a paused tool's question and a resume's reply reach the
+    customer, but the model sees only the greeting and its own lines (13 December loop)."""
+    slug, turns, _ = next(sample for sample in SAMPLES if sample[0] == "stolen_sim_happy_path")
+
+    async def run():
+        wire, seen = ScriptedWire(), []
+        async with httpx.AsyncClient(transport=httpx.MockTransport(wire)) as http:
+            model = ChatOpenAI(
+                model="gpt-5.2", reasoning_effort="none", api_key="synthetic-capability",
+                base_url="http://127.0.0.1/v1", http_async_client=http, max_retries=0,
+            )
+            session = StockDeepAgents(slug, model, load_config(), Knowledge(), [billing_tool()],
+                                      seen.append, lambda *_: None)
+            try:
+                greeting, = await session.start()
+                for text, steps in turns:
+                    wire.steps.extend(steps)
+                    await session.turn(text)
+            finally:
+                await session.aclose()
+        spoken = [event["text"] for event in seen if event["event"] == "bot"]
+        model_lines = {step[2] for _, steps in turns for step in steps if len(step) > 2}
+        policy_lines = set(spoken) - model_lines - {greeting}
+        assert policy_lines, "the sample must make the policy speak a line of its own"
+        for body in wire.requests:
+            lines = [message["content"] for message in body["messages"]
+                     if message["role"] == "assistant" and message.get("content")]
+            assert lines[0] == greeting
+            assert set(lines) <= model_lines | {greeting}
+            assert not set(lines) & policy_lines
+
+    asyncio.run(run())

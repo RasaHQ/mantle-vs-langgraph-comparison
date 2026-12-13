@@ -88,7 +88,7 @@ class PolicyMiddleware(AgentMiddleware):
             raise ValueError("Expected at most one of the offered stock tools")
         self.session.on_model(binding.node, message)
         if message.text.strip():
-            self.session.say_model_text(message.text)
+            self.session.policy.say(message.text)
         return response
 
     async def awrap_tool_call(self, request, handler):
@@ -125,7 +125,6 @@ class StockDeepAgents:
         self.turn_deadline_s = turn_deadline_s
         self.call_ids = set()
         self.pending_messages = []
-        self.model_text = False
         self.closed = False
         self.policy = ReferencePolicy(
             sender, config, knowledge, mcp_tools, self, self.record,
@@ -147,16 +146,13 @@ class StockDeepAgents:
         )
 
     def record(self, event):
-        if event["event"] == "bot" and not self.model_text:
-            self.pending_messages.append(AIMessage(content=event["text"]))
+        # As in the LangChain lane, the model's history holds the greeting, the
+        # customer's turns and the model's own messages and tool results. Lines the
+        # shared policy speaks itself (a paused tool's question, a resumed tool's
+        # acknowledgement) reach the evaluator but are not added to that history:
+        # added, a resumed turn ended on an assistant line and the model repeated
+        # no-op record_* tools until the turn timed out (traced 13 December).
         self.observe(event)
-
-    def say_model_text(self, text):
-        self.model_text = True
-        try:
-            self.policy.say(text)
-        finally:
-            self.model_text = False
 
     def on_cancelled_model(self, node):
         """Record a provider call cancelled in flight: its usage is unknown, not zero."""
@@ -173,7 +169,9 @@ class StockDeepAgents:
         return reply
 
     async def start(self):
-        return [self.policy.start()]
+        greeting = self.policy.start()
+        self.pending_messages.append(AIMessage(content=greeting))
+        return [greeting]
 
     async def preseed(self, events):
         if events:

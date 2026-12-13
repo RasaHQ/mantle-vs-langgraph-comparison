@@ -37,7 +37,17 @@ The worker's shutdown record (`run_info.json`, `worker_shutdown`) carries the
 usage of every conversation, including failed ones, which the evaluator does not
 fetch itself.
 
-Before 13 December an over-long turn was not cancelled: it kept calling the
-model, the resends queued behind it, and its spend was not recorded. The two
-1 December Deep Agents timeouts were of that kind. The 1 December row was
-measured on the earlier code; see the main README.
+## What the model sees
+
+As in the LangChain lane, the model's history holds the greeting, the customer's
+turns and the model's own messages and tool results. Lines the shared policy speaks
+itself, such as the question of a tool that waits for the customer, go to the
+customer but not into that history.
+
+Until 13 December this lane also added those policy lines to the history, which the
+LangChain lane never did. After a resumed card-replacement turn the history then
+ended on an assistant line, and the model repeated no-op `record_reason` and
+`record_transactions_verdict` calls until the turn timed out. The turn was not
+cancelled: it kept calling the model, the resends queued behind it, and its spend
+was not recorded. Both 1 December Deep Agents timeouts were of that kind. The
+1 December row was measured on that earlier code; see the main README.
