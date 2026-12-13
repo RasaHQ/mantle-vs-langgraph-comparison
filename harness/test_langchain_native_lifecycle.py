@@ -22,7 +22,7 @@ class LangChainNativeLifecycleTest(unittest.TestCase):
         requests = []
 
         @contextmanager
-        def gateway(capability, _key, *, role, admit):
+        def gateway(capability, _key, *, role, admit, log_path=None):
             def respond(path, body):
                 requests.append((role, path))
                 if role == 'retrieval' and path == '/v1/embeddings':

@@ -26,7 +26,7 @@ class AgnoNativeLifecycleTest(unittest.TestCase):
         scripted.load(sequence)
 
         @contextmanager
-        def gateway(capability, api_key, *, role, admit):
+        def gateway(capability, api_key, *, role, admit, log_path=None):
             self.assertEqual(api_key, 'scripted-only')
             def respond(path, body):
                 requests.append((role, path))

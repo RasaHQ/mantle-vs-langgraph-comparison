@@ -17,7 +17,7 @@ class DeepAgentsRouteTests(unittest.TestCase):
         events = []
 
         @contextmanager
-        def gateway(_capability, key, *, role, admit):
+        def gateway(_capability, key, *, role, admit, log_path=None):
             self.assertEqual(key, 'synthetic')
             events.append('start-' + role)
             try:
