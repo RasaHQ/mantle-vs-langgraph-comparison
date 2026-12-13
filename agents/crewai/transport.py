@@ -10,9 +10,10 @@ from agents.langgraph_native.langgraph_native import events
 CONVERSATION_ID = re.compile(r"[\w.:@-]{1,128}")
 
 # The stock evaluator waits 30 s for the reply to one user turn and then sends it
-# again. A turn still running after this deadline is cancelled, so it can neither
-# keep calling the model unseen nor hold the conversation while the resend waits;
-# the conversation fails at once, and its resends fail at once too.
+# again. A turn still running after this deadline is cancelled: the worker stops
+# waiting and starts no further model call, and the conversation and its resends
+# fail at once instead of queueing. A provider call already sent may still finish
+# at the provider and be billed; cancelling does not undo it.
 TURN_DEADLINE_S = 25.0
 
 
