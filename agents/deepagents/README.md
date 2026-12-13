@@ -24,3 +24,20 @@ PYTHONPATH="$PWD:$PWD/agents/langgraph_native" \
   .venv-deepagents/bin/python -m pytest -q -p no:cacheprovider \
   agents/deepagents/test_session.py agents/deepagents/test_server.py
 ```
+
+## Turn deadline
+
+The stock evaluator waits 30 s for the reply to one user turn and then sends it
+again. A Deep Agents turn that is still running after 25 s is cancelled, together
+with its provider call, and the conversation fails with `TurnDeadlineExceeded` in
+`worker.log`; the evaluator's resends then fail at once (HTTP 500) and do not
+queue behind the cancelled turn. A provider call cancelled in flight counts as
+missing usage, so that conversation's cost reads as partial, never as complete.
+The worker's shutdown record (`run_info.json`, `worker_shutdown`) carries the
+usage of every conversation, including failed ones, which the evaluator does not
+fetch itself.
+
+Before 13 December an over-long turn was not cancelled: it kept calling the
+model, the resends queued behind it, and its spend was not recorded. The two
+1 December Deep Agents timeouts were of that kind. The 1 December row was
+measured on the earlier code; see the main README.

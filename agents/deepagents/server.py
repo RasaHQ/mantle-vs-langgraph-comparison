@@ -110,7 +110,12 @@ async def serve(listener, binding, stop, emit):
 
     class Retrieval:
         async def embed_query(self, sender, text):
-            result = await retrieval.embeddings.create(model=config.embedding_model, input=[text])
+            try:
+                result = await retrieval.embeddings.create(model=config.embedding_model, input=[text])
+            except asyncio.CancelledError:
+                # Cancelled with its turn: the provider may still bill it, so cost is partial.
+                missing_usage[sender] = missing_usage.get(sender, 0) + 1
+                raise
             item, = result.data
             if item.index != 0 or result.usage.prompt_tokens <= 0:
                 raise ValueError("Invalid retrieval response or usage")
@@ -155,7 +160,10 @@ async def serve(listener, binding, stop, emit):
             finally:
                 server.should_exit = True
                 await asyncio.wait_for(task, timeout=10)
-    emit({"state": "stopped", "conversations": len(admitted)})
+    # Every admitted conversation's usage, including one that failed or was cancelled:
+    # the stock evaluator fetches engine_tokens only for conversations that finish.
+    emit({"state": "stopped", "conversations": len(admitted),
+          "usage": {sender: usage_payload(sender) for sender in sorted(admitted)}})
 
 
 def is_listening(listener):
