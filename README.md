@@ -174,6 +174,39 @@ Costs are the 1 December first-run figures in [summary.json](results/harness-202
 
 `agents/langchain/test_lane.py` skips its stock-sample fixture, which needs a frozen chunk export; `check.sh` reports it as a skip.
 
+### What to expect
+
+Measured on 13 December 2026 from a fresh clone on a 16-core macOS machine, with the pinned versions above.
+
+| Step | Time | When it works |
+|---|---|---|
+| `./setup.sh --adapters` (includes `./setup.sh`) | about 2.5 min with an empty uv cache; about 4 GB of environments plus about 2.3 GB of uv cache | ends with `Setup done. Next: ./run.sh --dry-run` |
+| `./check.sh --adapters` | about 1 min (61 s) | ends with `All checks passed. No key was used and no model was called.`; one known skip (below) |
+| `./run.sh <framework> --dry-run` | 4 to 20 s each | `mantle`, `lg`, `lg-high`: `dry run passed. No model was called and no key was used.`; Pipecat: `Pipecat dry run passed without provider calls`; the other six print a JSON summary with `"provider_calls": 0`. Exit status 0 in every case |
+| `./run.sh <framework> --smoke` | 23 s to 1.5 min each; about 7 min for all ten | `[hh:mm:ss] <framework>: 1/1 conversations`, then `Results: <folder>` (adapters) or `Wrote .../logs/smoke/README.md` (`mantle`, `lg`, `lg-high`); exit status 0 |
+
+What one smoke cost on 13 December (agent + simulated customer + judge, USD; the agent's share varies from run to run):
+
+| `mantle` | `lg` | `lg-high` | `agno` | `crewai` | `deepagents` | `langchain` | `pipecat` | `strands` | `livekit` | all ten |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0.035 | 0.039 | 0.038 | 0.039 | 0.052 | 0.047 | 0.181 | 0.039 | 0.035 | 0.032 | 0.54 |
+
+Before a smoke or a full run, the adapters print `recorded lower bound: $… for this run` or `recorded estimate: $…`: the 1 December cost of the same work, not a limit.
+
+### Troubleshooting
+
+| What you see | Cause | What to do |
+|---|---|---|
+| `Missing OPENAI_API_KEY, RASA_LICENSE. Set them in .env (see .env.example).` | A paid command ran without the keys. | Export both, or put them in `.env`. `--dry-run` and `check.sh` never need them. |
+| An adapter run stops within seconds with `RuntimeError: worker exited before reporting its state`; `logs/<framework>_<timestamp>/worker.log` shows `openai.AuthenticationError: Error code: 401` and `gateway.log` shows `done 401` | The OpenAI key is wrong, revoked or expired (on 11 December an expired key gave `401 expired_secret_key` on the first call of every setup). | Use a valid key. No call got an answer, so nothing was billed. |
+| Mantle stops before any conversation: `rasa train` `returned non-zero exit status 1`, and `logs/mantle_<timestamp>/train.log` says `Failed to validate Rasa license which was read from environment variable RASA_LICENSE` | `RASA_LICENSE` is mistyped, truncated or expired. | Use a valid Rasa Pro licence; the free Developer Edition works (see Requirements). |
+| `Port 5005 is in use. Stop that process first.` (or 5007, 8001) | Another agent or an earlier run still listens on that port. | `lsof -nP -iTCP:5005 -sTCP:LISTEN` names the process; stop it, then run again. |
+| Exit status 3, after `<framework>: N conversation(s) failed for harness reasons (timed out, cancelled or errored)` | Some conversations got no verdict (see **Exit status** below). They count as failures, and the other results are valid. | Read `logs/<framework>_<timestamp>/`: `worker.log` has the agent worker's errors; in `gateway.log`, a `relayed` line without a `done` line is a provider call that never answered (a provider hang); many `done` lines inside one turn mean the agent looped on tool calls. |
+| Deep Agents: `TurnDeadlineExceeded: Deep Agents turn passed its 25 s reply deadline and was cancelled` in `worker.log` | A turn ran past 25 s (for example, the model kept calling tools), so it was cancelled before the evaluator's 30 s wait ran out. | Nothing to fix on your side; the conversation is a harness failure (exit 3), and its cost reads as partial ([agents/deepagents/README.md](agents/deepagents/README.md)). |
+| `<path> is missing; run ./setup.sh --adapters` | That framework's environment was not built. | Run `./setup.sh --adapters`. |
+| `--dry-run` fails on a version check | Your environment differs from the lock file. | Run `./setup.sh` (or `./setup.sh --adapters`) again: it reinstalls the pinned versions. If the check still fails, delete that `.venv-*` folder first. |
+| Conversations time out after the machine slept | Sleep freezes the timeouts and drops the open connections. | Keep the machine awake and the lid open (`run.sh` uses `caffeinate` on macOS). |
+
 ## How a set runs
 
 `harness/run.py` does the following for one set:
