@@ -11,7 +11,7 @@ from starlette.exceptions import HTTPException
 
 from agents.deepagents.evaluator_transport import create_app
 from agents.deepagents.server import check_sender, validate_binding
-from agents.deepagents.session import TURN_DEADLINE_S, StockDeepAgents, TurnDeadlineExceeded
+from agents.deepagents.session import StockDeepAgents
 from agents.deepagents.test_session import Knowledge, billing_tool
 from langgraph_native.config import load_config
 
@@ -133,12 +133,12 @@ def test_a_turn_past_its_deadline_is_cancelled_and_its_resend_fails_at_once():
                 worker = StockDeepAgents(
                     sender, model, load_config(), Knowledge(), [billing_tool()], observe, lambda *_: None,
                     lambda node, message: models.append((node, message.usage_metadata)),
-                    turn_deadline_s=0.5,
                 )
                 workers.append(worker)
                 return worker
 
-            app = create_app("deepagents", session, lambda _: {}, single_conversation=False)
+            app = create_app("deepagents", session, lambda _: {}, single_conversation=False,
+                             turn_deadline_s=0.5)
             async with app.router.lifespan_context(app), httpx.AsyncClient(
                 transport=httpx.ASGITransport(app=app, raise_app_exceptions=False), base_url="http://127.0.0.1",
             ) as client:
@@ -159,19 +159,3 @@ def test_a_turn_past_its_deadline_is_cancelled_and_its_resend_fails_at_once():
 
     asyncio.run(run())
 
-
-def test_turn_deadline_is_named_and_bounded_by_the_evaluator_wait():
-    async def run():
-        async def never(*_args, **_kwargs):
-            await asyncio.Event().wait()
-
-        worker = StockDeepAgents.__new__(StockDeepAgents)
-        worker.closed, worker.turn_deadline_s, worker.call_ids, worker._turn = False, 0.05, set(), never
-        with pytest.raises(TurnDeadlineExceeded, match="0.05 s reply deadline and was cancelled"):
-            await worker.turn("hello")
-
-    asyncio.run(run())
-    assert 0 < TURN_DEADLINE_S < 30
-    with pytest.raises(ValueError, match="turn deadline"):
-        StockDeepAgents("s", None, load_config(), Knowledge(), [billing_tool()], lambda _: None,
-                        lambda *_: None, turn_deadline_s=30)

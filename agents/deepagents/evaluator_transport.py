@@ -9,6 +9,16 @@ from langgraph_native import events
 
 CONVERSATION_ID = re.compile(r"[\w.:@-]{1,128}")
 
+# The stock evaluator waits 30 s for the reply to one user turn and then sends it
+# again. A turn still running after this deadline is cancelled, so it can neither
+# keep calling the model unseen nor hold the conversation while the resend waits;
+# the conversation fails at once, and its resends fail at once too.
+TURN_DEADLINE_S = 25.0
+
+
+class TurnDeadlineExceeded(TimeoutError):
+    """A native turn ran past its reply deadline and was cancelled."""
+
 
 class Conversation:
     """Keep ordered evaluator events while the native worker owns agent state."""
@@ -19,6 +29,7 @@ class Conversation:
         self.events = []
         self.started = False
         self.failed = False
+        self.turn_deadline_s = TURN_DEADLINE_S
 
     async def turn(self, text, channel):
         async with self.lock:
@@ -35,7 +46,16 @@ class Conversation:
             operation = self.worker.start if start else self.worker.turn
             first_worker_event = len(self.events)
             try:
-                replies = await operation() if start else await operation(text)
+                try:
+                    async with asyncio.timeout(self.turn_deadline_s) as deadline:
+                        replies = await operation() if start else await operation(text)
+                except TimeoutError as error:
+                    if not deadline.expired():
+                        raise
+                    raise TurnDeadlineExceeded(
+                        f"The native turn passed its {self.turn_deadline_s:g} s reply deadline "
+                        "and was cancelled"
+                    ) from error
                 if not isinstance(replies, list) or any(
                     not isinstance(reply, str) or not reply.strip() for reply in replies
                 ):
@@ -83,7 +103,8 @@ class Conversation:
         }
 
 
-def create_app(profile, session_factory, usage_payload, *, single_conversation=False):
+def create_app(profile, session_factory, usage_payload, *, single_conversation=False,
+               turn_deadline_s=TURN_DEADLINE_S):
     """Expose the original Rasa text evaluator contract via a loopback server.
 
     Provide a native session factory with start, turn, preseed and aclose.
@@ -108,6 +129,7 @@ def create_app(profile, session_factory, usage_payload, *, single_conversation=F
             if single_conversation and sessions:
                 raise HTTPException(409, "this lane already owns a conversation")
             conversation = Conversation(None)
+            conversation.turn_deadline_s = turn_deadline_s
             conversation.worker = session_factory(sender, conversation.observe)
             sessions[sender] = conversation
         return sessions[sender]

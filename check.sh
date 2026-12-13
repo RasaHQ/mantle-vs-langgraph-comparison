@@ -36,6 +36,7 @@ harness_test() {
   result "$1 (.venv-rasa)" $?
 }
 harness_test harness/test_run_exit.py
+harness_test harness/test_turn_deadline.py
 
 if [ "$adapters" = 1 ]; then
   # test ENV FILE: files that import pytest run under pytest; the others by module name with unittest.

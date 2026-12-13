@@ -28,10 +28,11 @@ PYTHONPATH="$PWD:$PWD/agents/langgraph_native" \
 ## Turn deadline
 
 The stock evaluator waits 30 s for the reply to one user turn and then sends it
-again. A Deep Agents turn that is still running after 25 s is cancelled, together
-with its provider call, and the conversation fails with `TurnDeadlineExceeded` in
-`worker.log`; the evaluator's resends then fail at once (HTTP 500) and do not
-queue behind the cancelled turn. A provider call cancelled in flight counts as
+again. As in every adapter (the evaluator transport's `TURN_DEADLINE_S`), a turn
+that is still running after 25 s is cancelled, together with its provider call, and
+the conversation fails with `TurnDeadlineExceeded` in `worker.log`; the evaluator's
+resends then fail at once (HTTP 500) and do not queue behind the cancelled turn. In
+this lane a provider call cancelled in flight counts as
 missing usage, so that conversation's cost reads as partial, never as complete.
 The worker's shutdown record (`run_info.json`, `worker_shutdown`) carries the
 usage of every conversation, including failed ones, which the evaluator does not

@@ -23,10 +23,9 @@ RUNTIME_PINS = {
     "openai": "2.54.0",
 }
 MAX_TOOL_STEPS = 80
-# The stock evaluator waits 30 s for a reply to one user turn, then resends it.
-# A turn still running after this deadline is cancelled, with its provider call,
-# so it can neither spend unseen nor hold the conversation for the resend.
-TURN_DEADLINE_S = 25.0
+# The evaluator transport cancels a turn that outlives its reply deadline
+# (evaluator_transport.TURN_DEADLINE_S); a provider call cancelled with it is
+# recorded as missing usage below.
 with Path(__file__).with_name("agent.toml").open("rb") as handle:
     AGENT_SETTINGS = tomllib.load(handle)
 
@@ -34,10 +33,6 @@ EXCLUDED_TOOLS = frozenset({
     "execute", "task", "ls", "read_file", "write_file", "edit_file",
     "delete", "glob", "grep", "write_todos",
 })
-
-
-class TurnDeadlineExceeded(TimeoutError):
-    """A turn ran past its reply deadline and was cancelled."""
 
 
 @cache
@@ -111,7 +106,7 @@ class StockDeepAgents:
     observes_replies = True
 
     def __init__(self, sender, model, config, knowledge, mcp_tools, observe, on_tool,
-                 on_model=lambda *_: None, turn_deadline_s=TURN_DEADLINE_S):
+                 on_model=lambda *_: None):
         from deepagents import create_deep_agent
         from deepagents.backends import StateBackend
         from langgraph.checkpoint.memory import InMemorySaver
@@ -120,9 +115,6 @@ class StockDeepAgents:
         self.model = model
         self.on_tool = on_tool
         self.on_model = on_model
-        if not 0 < turn_deadline_s <= TURN_DEADLINE_S:
-            raise ValueError("Expected a positive turn deadline within the evaluator's wait")
-        self.turn_deadline_s = turn_deadline_s
         self.call_ids = set()
         self.pending_messages = []
         self.closed = False
@@ -180,18 +172,6 @@ class StockDeepAgents:
     async def turn(self, text):
         if self.closed:
             raise ValueError("Deep Agents session is closed")
-        try:
-            async with asyncio.timeout(self.turn_deadline_s) as deadline:
-                return await self._turn(text)
-        except TimeoutError as error:
-            if not deadline.expired():
-                raise
-            raise TurnDeadlineExceeded(
-                f"Deep Agents turn passed its {self.turn_deadline_s:g} s reply deadline and was "
-                f"cancelled after {len(self.call_ids)} tool calls in this conversation"
-            ) from error
-
-    async def _turn(self, text):
         # Same order as the LangChain lane: notes the policy adds while resuming, then
         # the resumed tool result (replacing its placeholder in place), then the
         # customer's message last, so the model answers the customer.
